@@ -28,11 +28,11 @@ webshare/
 │   ├── Plugin/
 │   │   ├── Block/WebshareBlock.php     # Block plugin id "share"
 │   │   └── views/field/WebshareField.php
+│   ├── Hook/                    # #[Hook] classes: theme, views_data
 │   └── TwigExtension/WebshareTwigExtension.php  # webshare_share_data() Twig fn
 ├── templates/                   # Legacy hook_theme templates (per-platform)
 ├── tests/                       # webship-js BDD suite (see Testing)
 ├── webshare.install             # Schema for webshare_platforms + updates
-├── webshare.module              # hook_theme() (legacy)
 ├── webshare.routing.yml         # Settings + platform CRUD routes
 ├── webshare.services.yml        # webshare.service + Twig extension
 └── webshare.permissions.yml     # "administer webshare"

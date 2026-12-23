@@ -159,7 +159,8 @@ the anonymous page cache for every page that contains a rail.
 
 ## Hooks
 
-Webshare implements only `hook_theme()` in `webshare.module` to
-register legacy `webshare-platform.html.twig` templates for backwards
-compatibility with the `vartheme_social` icon pack. New integrations
+Webshare implements `hook_theme()` in `src/Hook/WebshareThemeHooks.php`
+(`#[Hook('theme')]`) to register legacy `webshare-platform.html.twig`
+templates for backwards compatibility with the `vartheme_social` icon pack,
+and `hook_views_data()` in `src/Hook/WebshareViewsHooks.php`. New integrations
 should target the SDC, not these legacy theme hooks.

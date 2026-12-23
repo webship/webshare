@@ -22,7 +22,7 @@
 # drupal/core, no phpstan-drupal, no extension-installer) - it never touches
 # Canvas or any other contrib module, so the crash cannot recur.
 #
-# The module owns the PHP under `src/` plus its procedural `.module`/`.install`
+# The module owns the PHP under `src/` plus its procedural `.install`
 # files, listed under `paths` below. `excludePaths` covers the case where the
 # CLI path argument (`.`) takes precedence over `paths`.
 parameters:
@@ -30,7 +30,6 @@ parameters:
 
   paths:
     - src
-    - webshare.module
     - webshare.install
 
   # `.module` and `.install` are PHP; PHPStan only reads `.php` unless told so.
