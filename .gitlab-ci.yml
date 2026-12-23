@@ -3,7 +3,7 @@
 #
 # Validation jobs (cspell / eslint / stylelint) plus three webship-js BDD
 # browser-test jobs:
-#   - webship-js-drupal-core-11                → Drupal Standard profile
+#   - webship-js-drupal-12                     → Drupal 12.0.1, Standard profile
 #
 # The webship-js suite drives the site entirely through the browser. The
 # first feature (01-01-01-users-login) logs in as the Webmaster, places the
@@ -29,11 +29,10 @@ variables:
   # refuse to create one. Allow lockfile creation in CI for every job.
   YARN_ENABLE_IMMUTABLE_INSTALLS: "false"
 
-# Build on the stable Drupal 11 core, not the project's ^11.4 || ^12, which
-# now resolves to Drupal 12. The Drupal 12 job builds its own site.
+# 2.1.x supports Drupal 12 only.
 composer:
   variables:
-    DRUPAL_CORE: $CORE_STABLE
+    DRUPAL_CORE: "12.0.1"
     IGNORE_PROJECT_DRUPAL_CORE_VERSION: 1
 
 .composer-base:
@@ -194,143 +193,23 @@ phpstan:
     reports:
       junit: tests/reports/junit.xml
 
-# = webship-js BDD - Drupal Standard profile =
-#
-# Runs the `tests/features/drupal/` suite on the Drupal Standard profile
-# with Drupal Canvas enabled (Canvas ships in the module's require-dev so
-# every job in this pipeline has it available). Includes the Canvas page +
-# content_template + blog node seeding for the @canvas scenarios.
-webship-js-drupal-core-11:
-  extends: .drupal-node-base
-  variables:
-    # Drupal core 11 is tested on PHP 8.5.
-    _TARGET_PHP: "8.5"
-  before_script:
-    - !reference [.fragments, web_db]
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT site:install standard
-        --db-url=$SIMPLETEST_DB --account-name=webmaster --account-pass=dD.123123ddd
-        --site-name="Webshare Test" -y
-    # Like Drupal 12, Drupal 11.5 Standard installs the admin theme as the
-    # default theme and points the front page at /admin/welcome. Use Olivero
-    # and the test front page, as the Drupal 12 job does.
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT theme:enable olivero -y
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT config:set system.theme default olivero -y
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT recipe $CI_PROJECT_DIR/tests/fixtures/front_page
-    # Core's Standard profile no longer ships the Article content type (it moved
-    # to the optional `article_content_type` recipe) - apply it so the
-    # "node.article.full" content template below has a real bundle to attach
-    # to. Without this, Canvas\Entity\ContentTemplate::label() throws
-    # "The 'article' bundle of the node entity type has no label." while
-    # rendering the seeded blog node, which is a 500, not a webshare bug.
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT recipe $CI_PROJECT_DIR/$_WEB_ROOT/core/recipes/article_content_type
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT en webshare canvas -y
-    # Seed Canvas content entities for the @canvas scenarios:
-    #  - a Canvas page placing the webshare:share component,
-    #  - a node.article.full content template that renders the share rail,
-    #  - a sample blog-post article node.
-    # The SDC component_version is resolved at runtime so the seed survives
-    # Canvas schema bumps.
-    - |
-      $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT php:eval '
-        $component = \Drupal::entityTypeManager()->getStorage("component")->load("sdc.webshare.share");
-        if (!$component) { return; }
-        $version = $component->getActiveVersion();
-        $pages = \Drupal::entityTypeManager()->getStorage("canvas_page");
-        foreach ($pages->loadByProperties(["title" => "Webshare Canvas Test"]) as $entity) { $entity->delete(); }
-        \Drupal\canvas\Entity\Page::create([
-          "title" => "Webshare Canvas Test",
-          "status" => 1,
-          "path" => ["alias" => "/webshare-canvas-test"],
-          "components" => [
-            "uuid" => "11111111-1111-4111-8111-111111111111",
-            "component_id" => "sdc.webshare.share",
-            "component_version" => $version,
-            "inputs" => [
-              "heading" => "Share this page",
-              "display_title" => TRUE,
-              "alignment" => "start",
-              "orientation" => "horizontal",
-              "mobile_visibility" => "all",
-              "native_share" => TRUE,
-              "placement" => "inline",
-            ],
-          ],
-        ])->save();
-        $templates = \Drupal::entityTypeManager()->getStorage("content_template");
-        if ($existing = $templates->load("node.article.full")) { $existing->delete(); }
-        \Drupal\canvas\Entity\ContentTemplate::create([
-          "status" => TRUE,
-          "content_entity_type_id" => "node",
-          "content_entity_type_bundle" => "article",
-          "content_entity_type_view_mode" => "full",
-          "component_tree" => [[
-            "uuid" => "22222222-2222-4222-8222-222222222222",
-            "component_id" => "sdc.webshare.share",
-            "component_version" => $version,
-            "inputs" => [
-              "heading" => "Share this article",
-              "display_title" => TRUE,
-              "alignment" => "end",
-              "orientation" => "vertical",
-              "mobile_visibility" => "all",
-              "native_share" => TRUE,
-              "placement" => "rail-end",
-            ],
-          ]],
-        ])->save();
-        $nodes = \Drupal::entityTypeManager()->getStorage("node");
-        foreach ($nodes->loadByProperties(["title" => "Community behind Webshare"]) as $entity) { $entity->delete(); }
-        \Drupal\node\Entity\Node::create([
-          "type" => "article",
-          "title" => "Community behind Webshare",
-          "status" => 1,
-          "path" => ["alias" => "/blog/community-behind-webshare"],
-          "body" => ["value" => "<p>Hello blog body.</p>", "format" => "basic_html"],
-        ])->save();
-      '
-    - $CI_PROJECT_DIR/vendor/bin/drush --root=$CI_PROJECT_DIR/$_WEB_ROOT cache:rebuild
-    - !reference [.fragments, node_playwright]
-  script:
-    # cucumber.js loads only `tests/features/drupal/**`. Disable webship-js's
-    # auto HTML hook (it cannot await PDF generation from `process.on('exit')`)
-    # and run `generate-reports` explicitly after cucumber-js so both HTML and
-    # PDF land next to the JSON in `tests/reports/drupal/`.
-    - WEBSHIP_REPORT_DISABLE=1 ./node_modules/.bin/cucumber-js --config cucumber.js --dry-run
-    - WEBSHIP_REPORT_DISABLE=1 ./node_modules/.bin/cucumber-js --config cucumber.js --tags "not @wip"
-    - node ./node_modules/webship-js/bin/generate-reports.js
-        --json tests/reports/drupal/cucumber_report.json
-        --out  tests/reports/drupal/cucumber_report.html
-        --format all
-        --pdf-out tests/reports/drupal/cucumber_report.pdf
-  allow_failure: false
-
 # = webship-js BDD - Drupal 12 =
 #
-# Proves the module works on Drupal 12, which the 2.0.x branch now allows.
-# Built against the 12.0.0-alpha1 release: Packagist publishes no 12.0.0-alpha1
-# branch for drupal/core, so an exact dev constraint cannot resolve.
+# 2.1.x supports Drupal 12 only. The job builds its own Drupal 12.0.1 project
+# with webshare from this checkout (path repository; `options.versions` pins
+# it to 2.1.x-dev, since an MR pipeline checks out a detached merge commit).
 #
-# Drush 14 is required, as a dev branch: Drupal 12 needs symfony/yaml ~v8.1,
-# and stable Drush stops at 13.8.0, which pins symfony ^6 || ^7. Only
-# drush 14.x-dev allows symfony ^8.
-# (`^11.4 || ^12`). The three jobs above keep testing the supported core; this
-# one is additive, so a Drupal 12 regression is visible without changing what
-# they cover.
+# Drupal 12 has no Drush, and core's `dr` only installs on SQLite and rebuilds
+# caches. tests/scripts/dr-install.php installs on the job database and
+# tests/scripts/dr-eval.php runs the API steps, as in varbase_project.
 #
-# This job does NOT extend `.drupal-node-base`: drupalci's
-# prebuilt `composer` artefact resolves the supported core, and no variable
-# override can turn that into Drupal 12. The job builds its own project
-# instead.
+# Standard installs the admin theme as the default theme, points the front
+# page at /admin/welcome and installs no content types: enable Olivero (contrib
+# since Drupal 12) and apply the tests/fixtures/front_page recipe.
 #
-# `options.versions` pins the path package explicitly: an MR pipeline checks
-# out a detached merge
-# commit, so Composer would otherwise resolve the local checkout as
-# `dev-<sha>`, which does not satisfy the `2.0.x-dev@dev` constraint.
-#
-# The `@canvas` scenarios are excluded. They need drupal/canvas, whose Drupal
-# 12 support is its own dependency question; a failure there would say nothing
-# about webshare. Everything else in the Drupal suite runs.
-webship-js-drupal-core-12:
+# The `@canvas` scenarios are excluded: Canvas's own Drupal 12 support is a
+# separate question, and a failure there would say nothing about webshare.
+webship-js-drupal-12:
   extends: .testing-job-base
   needs: []
   services:
@@ -342,9 +221,9 @@ webship-js-drupal-core-12:
     DRUPAL_TEST_BASE_URL: "http://localhost"
     LAUNCH_URL: "http://localhost"
     FORCE_COLOR: "1"
-    # Drupal 12 is tested on PHP 8.5.
     _TARGET_PHP: "8.5"
     _D12_BUILD_DIR: "/tmp/d12-build"
+    DRUPAL_ROOT: "/tmp/d12-build/web"
   artifacts:
     when: always
     paths:
@@ -355,11 +234,8 @@ webship-js-drupal-core-12:
     reports:
       junit: tests/reports/junit.xml
   before_script:
-    # = Build a Drupal 12 project =
-    - composer create-project drupal/recommended-project:12.0.0-alpha1 $_D12_BUILD_DIR --no-interaction --no-progress --no-install --stability alpha
+    - composer create-project drupal/recommended-project:12.0.1 $_D12_BUILD_DIR --no-interaction --no-progress --no-install
     - cd $_D12_BUILD_DIR
-    # dev, not alpha: drush 14.x-dev needs grasmash/yaml-cli 4.x-dev, which has
-    # no stable or alpha release. prefer-stable keeps the rest on stable.
     - composer config minimum-stability dev
     - composer config prefer-stable true
     - composer config --no-plugins allow-plugins.drupal/core-composer-scaffold true
@@ -367,19 +243,10 @@ webship-js-drupal-core-12:
     - composer config --no-plugins allow-plugins.drupal/core-recipe-unpack true
     - composer config --no-plugins allow-plugins.drupal/core-vendor-hardening true
     - composer config --no-plugins allow-plugins.composer/installers true
-    - composer require "drupal/core-recommended:12.0.0-alpha1" "drupal/core-composer-scaffold:12.0.0-alpha1" "drush/drush:^14@dev" --no-interaction --no-progress --update-with-all-dependencies
-    # Twig 3.30.0 breaks every page of Drupal 12.0.0-alpha1 (HTTP 500, "TypeError:
-    # Twig\Runtime\EscaperRuntime::escape(): Argument #4 ($autoescape) must be of
-    # type bool, null given"), and the require above now resolves it. 3.29.0 is the
-    # release the last green run used. Remove this pin once Drupal 12 ships a core
-    # that is compatible with Twig 3.30 (#3591916).
-    - composer require "twig/twig:3.29.0" --no-interaction --no-progress --update-with-dependencies
-    # = Add the local webshare checkout as a path repository =
-    - composer config repositories.webshare-local '{"type":"path","url":"'"$CI_PROJECT_DIR"'","options":{"symlink":true,"versions":{"drupal/webshare":"2.0.x-dev"}}}'
-    - composer require 'drupal/webshare:2.0.x-dev@dev' --no-interaction --no-progress
-    # = Show what was actually resolved, so a future failure is diagnosable =
+    - composer config repositories.webshare-local '{"type":"path","url":"'"$CI_PROJECT_DIR"'","options":{"symlink":true,"versions":{"drupal/webshare":"2.1.x-dev"}}}'
+    # Olivero left core in Drupal 12; the suite runs on its contrib release.
+    - composer require 'drupal/webshare:2.1.x-dev@dev' 'drupal/olivero:^2.0' --no-interaction --no-progress
     - composer show drupal/core --no-interaction | head -3
-    # = Web server =
     - mkdir -pv $_D12_BUILD_DIR/web/sites/default/files
     - mkdir -pv $_D12_BUILD_DIR/web/sites/simpletest
     - chmod -R 777 $_D12_BUILD_DIR/web/sites/default/files
@@ -388,51 +255,17 @@ webship-js-drupal-core-12:
     - chown -R www-data:www-data $_D12_BUILD_DIR
     - service apache2 start
     - export SIMPLETEST_DB=mysql://$MYSQL_USER:$MYSQL_PASSWORD@database/$MYSQL_DATABASE
-    # = Install and enable =
-    - $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web site:install standard
-        --db-url=$SIMPLETEST_DB --account-name=webmaster --account-pass=dD.123123ddd
-        --site-name="Webshare Drupal 12 Test" -y
-    # Drupal 12 Standard installs Claro as the DEFAULT theme, not Olivero
-    # (core/profiles/standard/config/install/system.theme.yml). Claro is an
-    # admin theme with no content_above / content_below regions, so the block
-    # placement the suite performs would land nowhere and the front page would
-    # render no share rail. Give this job the same front end the Drupal 11 job
-    # gets by default.
-    - $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web theme:enable olivero -y
-    - $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web config:set system.theme default olivero -y
-    # Drupal 12 Standard points the front page at /admin/welcome, which
-    # answers 403 to anonymous users, and installs no content types at all,
-    # so the browser tests had nothing to load. Apply the test fixture
-    # recipe: it creates the Basic page type, publishes one node at
-    # /webshare-test-front, and points the front page at it.
-    - $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web recipe $CI_PROJECT_DIR/tests/fixtures/front_page
-    # The theme change is config: without a rebuild the running site keeps
-    # serving the front page in the old theme, which is what the captured
-    # failure page showed - Claro CSS on the front page while the blocks had
-    # been placed for Olivero.
-    - $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web cache:rebuild
-    # Prove which theme the site will actually render with.
-    - $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web config:get system.theme
-    - $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web en webshare -y
-    - $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web status --fields=drupal-version,install-profile
-    # The Update module reports a security update for the core version this job
-    # builds and shows it as an error message (.messages--error) on administration
-    # pages, which fails the two admin scenarios that expect none. The suite does not
-    # use the Update module (#3591916).
-    - $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web pm:uninstall update -y
-    - $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web cache:rebuild
-    # The suite places blocks through the admin UI and reports the step as
-    # passed whether or not a block entity is created. Prove the plugin is
-    # discoverable here, after the module is enabled and the cache rebuilt, so
-    # a missing plugin is told apart from markup that fails to render.
+    - php $CI_PROJECT_DIR/tests/scripts/dr-install.php standard --db-url=$SIMPLETEST_DB
+        --account-name=webmaster --account-pass=dD.123123ddd --site-name="Webshare Drupal 12 Test"
+    - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '\Drupal::service("theme_installer")->install(["olivero"]); \Drupal::configFactory()->getEditable("system.theme")->set("default", "olivero")->save();'
+    - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '\Drupal\Core\Recipe\RecipeRunner::processRecipe(\Drupal\Core\Recipe\Recipe::createFromDirectory($argv[2]));' $CI_PROJECT_DIR/tests/fixtures/front_page
+    # The suite does not use the Update module; its status messages would
+    # fail the admin scenarios that expect no error (#3591916).
+    - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '\Drupal::service("module_installer")->install(["webshare"]); \Drupal::service("module_installer")->uninstall(["update"]);'
+    - $_D12_BUILD_DIR/vendor/bin/dr cache:rebuild
+    - chown -R www-data:www-data $_D12_BUILD_DIR/web/sites/default/files
     - |
-      $_D12_BUILD_DIR/vendor/bin/drush --root=$_D12_BUILD_DIR/web php:eval '
-        $defs = \Drupal::service("plugin.manager.block")->getDefinitions();
-        print isset($defs["share"])
-          ? "probe: share block plugin FOUND" . PHP_EOL
-          : "probe: share block plugin MISSING. first ids: " . implode(", ", array_slice(array_keys($defs), 0, 30)) . PHP_EOL;
-      '
-    # = Node.js 20 + Playwright Chromium (features live in CI_PROJECT_DIR) =
+      php $CI_PROJECT_DIR/tests/scripts/dr-eval.php 'print "Drupal " . \Drupal::VERSION . ", theme " . \Drupal::config("system.theme")->get("default") . ", share block " . (isset(\Drupal::service("plugin.manager.block")->getDefinitions()["share"]) ? "found" : "MISSING") . PHP_EOL;'
     - cd $CI_PROJECT_DIR
     - !reference [.fragments, node_playwright]
   script:

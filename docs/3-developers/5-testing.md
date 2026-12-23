@@ -92,22 +92,19 @@ appears in scenario lines.
 
 ## CI
 
-`.gitlab-ci.yml` defines two browser-test jobs:
+`.gitlab-ci.yml` defines one browser-test job:
 
-| Job                          | Core        | Modules              | Features                 |
-| ---------------------------- | ----------- | -------------------- | ------------------------ |
-| `webship-js-drupal-core-11`  | 11.4        | `webshare`, `canvas` | `tests/features/drupal/` |
-| `webship-js-drupal-core-12`  | 12.0-alpha1 | `webshare`           | `tests/features/drupal/` |
+| Job                    | Core   | Modules    | Features                 |
+| ---------------------- | ------ | ---------- | ------------------------ |
+| `webship-js-drupal-12` | 12.0.1 | `webshare` | `tests/features/drupal/` |
 
-Both install the Standard profile with drush, install Node 20 + Playwright
-Chromium, then run the cucumber-js suite.
-
-The Drupal 11 job enables Drupal Canvas and seeds the Canvas page,
-content_template and blog node the `@canvas` scenarios need. The Drupal 12
-job skips `@canvas` - Canvas's own Drupal 12 support is a separate question -
-and builds its front page from the recipe in `tests/fixtures/front_page`,
-because Drupal 12's Standard profile points the front page at
-`/admin/welcome` and installs no content types.
+It installs the Standard profile with `tests/scripts/dr-install.php` (Drupal
+12 has no Drush), installs Node and Playwright Chromium, then runs the
+cucumber-js suite. It skips `@canvas` - Canvas's own Drupal 12 support is a
+separate question - and builds its front page from the recipe in
+`tests/fixtures/front_page`, because Drupal 12's Standard profile points the
+front page at `/admin/welcome` and installs no content types. Olivero comes
+from its contrib release, since it left core in Drupal 12.
 
 Plus three validate-stage jobs (cspell / eslint / stylelint) that also
 run locally through `npx gitlab-ci-local --file .gitlab-ci-local.yml`.
