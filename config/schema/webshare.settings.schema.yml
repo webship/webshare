@@ -66,23 +66,26 @@ block.settings.share:
       label: 'Alignment'
       constraints:
         Choice:
-          - start
-          - end
+          choices:
+            - start
+            - end
     orientation:
       type: string
       label: 'Orientation'
       constraints:
         Choice:
-          - horizontal
-          - vertical
+          choices:
+            - horizontal
+            - vertical
     mobile_visibility:
       type: string
       label: 'Mobile visibility'
       constraints:
         Choice:
-          - all
-          - hide_mobile
-          - mobile_only
+          choices:
+            - all
+            - hide_mobile
+            - mobile_only
     native_share:
       type: boolean
       label: 'Show native share button'
@@ -91,5 +94,6 @@ block.settings.share:
       label: 'Placement'
       constraints:
         Choice:
-          - inline
-          - rail-end
+          choices:
+            - inline
+            - rail-end
