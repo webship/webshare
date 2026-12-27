@@ -76,7 +76,8 @@ sharer) are not bundled. To add one:
     - **Platform Title** - accessible label.
     - **Sharing URL Template** - e.g.
       `https://my.mastodon.host/share?text=[title]%20[url]`.
-    - **Platform Icon** - upload an SVG or PNG.
+    - **Platform Icon** - upload an SVG, PNG or JPG. Uploaded icons are
+      kept in `public://webshare/module_icons`.
 3. Click **Save**. The new row appears in the table marked as
    `is_custom`.
 

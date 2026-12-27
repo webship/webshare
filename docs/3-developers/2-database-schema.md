@@ -89,6 +89,8 @@ Existing schema migrations in `webshare.install`:
   `left` / `right` (legacy) to `start` / `end` (logical).
 - `webshare_update_8004()` - initialises empty `icon_map` and
   `native_share_icon` config keys.
+- `webshare_update_8005()` - moves the uploaded platform icons from the
+  module folder to `public://webshare/module_icons`.
 
 Run any pending hooks with:
 

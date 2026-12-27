@@ -1,3 +1,4 @@
 administer webshare:
   title: 'Administer Webshare'
-  description: 'Allow to administr the Webshare setting.'
+  description: 'Allow to administer the Webshare settings.'
+  restrict access: true

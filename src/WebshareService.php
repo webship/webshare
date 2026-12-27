@@ -65,6 +65,13 @@ class WebshareService implements WebshareServiceInterface {
   protected $loggerFactory;
 
   /**
+   * The platform icons service.
+   *
+   * @var \Drupal\webshare\PlatformIcons
+   */
+  protected $platformIcons;
+
+  /**
    * Constructs an WebshareService object.
    *
    * @param \Drupal\Core\Config\ConfigFactoryInterface $config_factory
@@ -80,6 +87,8 @@ class WebshareService implements WebshareServiceInterface {
    *   nor the ui_icons contrib module is enabled.
    * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface|null $logger_factory
    *   Optional logger factory used to record database read failures.
+   * @param \Drupal\webshare\PlatformIcons|null $platform_icons
+   *   (optional) The platform icons service.
    */
   public function __construct(
       ConfigFactoryInterface $config_factory,
@@ -88,6 +97,7 @@ class WebshareService implements WebshareServiceInterface {
       RendererInterface $renderer,
       $icon_pack_manager = NULL,
       ?LoggerChannelFactoryInterface $logger_factory = NULL,
+      ?PlatformIcons $platform_icons = NULL,
   ) {
     $this->configFactory = $config_factory;
     $this->moduleExtensionList = $module_extension_list;
@@ -95,6 +105,7 @@ class WebshareService implements WebshareServiceInterface {
     $this->renderer = $renderer;
     $this->iconPackManager = $icon_pack_manager;
     $this->loggerFactory = $logger_factory;
+    $this->platformIcons = $platform_icons ?? \Drupal::service('webshare.platform_icons');
   }
 
   /**
@@ -113,6 +124,7 @@ class WebshareService implements WebshareServiceInterface {
         ? $container->get('plugin.manager.icon_pack')
         : NULL,
         $container->has('logger.factory') ? $container->get('logger.factory') : NULL,
+        $container->get('webshare.platform_icons'),
     );
   }
 
@@ -120,7 +132,6 @@ class WebshareService implements WebshareServiceInterface {
    * {@inheritdoc}
    */
   public function build($url, $id, array $options = []) {
-    global $base_url;
     $config = $this->configFactory->get('webshare.settings');
     $module_path = $this->moduleExtensionList->getPath('webshare');
 
@@ -218,16 +229,7 @@ class WebshareService implements WebshareServiceInterface {
       $icon_html = $this->renderIconHtml($icon_map[$key] ?? NULL);
       $icon_src = '';
       if ($icon_html === '') {
-        $image_src = $platform->image;
-        if (!str_contains($image_src, $module_path) && !str_starts_with($image_src, 'http') && !str_starts_with($image_src, '/')) {
-          $image_src = $module_path . '/img/' . $image_src;
-        }
-        if (!str_starts_with($image_src, 'http') && !str_starts_with($image_src, '/')) {
-          $image_src = $base_url . '/' . $image_src;
-        } elseif (str_starts_with($image_src, '/')) {
-          $image_src = $base_url . $image_src;
-        }
-        $icon_src = $image_src;
+        $icon_src = $this->platformIcons->url($platform->image);
       }
 
       $platform_items[] = [
