@@ -18,6 +18,7 @@
         "drupal/core": "^11.4 || ^12"
     },
     "require-dev": {
-        "drupal/canvas": "^1.4"
+        "drupal/canvas": "^1.4",
+        "drush/drush": "^13"
     }
 }
