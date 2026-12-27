@@ -26,6 +26,8 @@ public function __construct(
   Connection $database,
   ?RendererInterface $renderer = NULL,
   $icon_pack_manager = NULL,   // \Drupal\Component\Plugin\PluginManagerInterface
+  ?LoggerChannelFactoryInterface $logger_factory = NULL,
+  ?PlatformIcons $platform_icons = NULL,
 );
 ```
 

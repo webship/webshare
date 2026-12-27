@@ -22,6 +22,17 @@ Feature: Webshare module - add and edit platforms in a modal
     And the "modal title" element should contain text "Edit Platform"
     And the "modal name field" element should be visible
 
+  Scenario: An uploaded icon is kept in the public files folder
+    When I click the "webshare admin edit linkedin link" element
+    Then the "modal dialog" element should be visible within 10 seconds
+    When I attach the file "platform-icon.svg" to ".ui-dialog input[type=file]"
+    Then the "modal uploaded file" element should be visible within 10 seconds
+    When I click the "modal update platform button" element
+    Then the "drupal admin status messages" element should contain text "Platform LinkedIn has been updated."
+    When I click the "webshare admin edit linkedin link" element
+    Then the "modal current uploaded icon" element should be visible within 10 seconds
+    And there should be no broken images
+
   Scenario: The Delete dialog opens for an existing platform
     When I click the "modal dropbutton toggle" element
     And I click the "webshare admin delete linkedin link" element

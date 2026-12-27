@@ -8,13 +8,11 @@ use Drupal\Core\Ajax\RedirectCommand;
 use Drupal\Core\Ajax\ReplaceCommand;
 use Drupal\Core\Database\Connection;
 use Drupal\Component\Datetime\TimeInterface;
-use Drupal\Core\Extension\ModuleExtensionList;
-use Drupal\Core\File\FileExists;
-use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
 use Drupal\file\Entity\File;
+use Drupal\webshare\PlatformIcons;
 use Drupal\webshare\PlatformManager;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
@@ -31,20 +29,6 @@ class PlatformForm extends FormBase {
   protected $database;
 
   /**
-   * The file system service.
-   *
-   * @var \Drupal\Core\File\FileSystemInterface
-   */
-  protected $fileSystem;
-
-  /**
-   * The module extension list service.
-   *
-   * @var \Drupal\Core\Extension\ModuleExtensionList
-   */
-  protected $moduleExtensionList;
-
-  /**
    * The time service.
    *
    * @var \Drupal\Component\Datetime\TimeInterface
@@ -59,25 +43,29 @@ class PlatformForm extends FormBase {
   protected $platformManager;
 
   /**
+   * The platform icons service.
+   *
+   * @var \Drupal\webshare\PlatformIcons
+   */
+  protected $platformIcons;
+
+  /**
    * Constructs a new PlatformForm object.
    *
    * @param \Drupal\Core\Database\Connection $database
    *   The database connection.
-   * @param \Drupal\Core\File\FileSystemInterface $file_system
-   *   The file system service.
-   * @param \Drupal\Core\Extension\ModuleExtensionList $module_extension_list
-   *   The module extension list service.
    * @param \Drupal\Component\Datetime\TimeInterface $time
    *   The time service.
    * @param \Drupal\webshare\PlatformManager $platform_manager
    *   The platform manager service.
+   * @param \Drupal\webshare\PlatformIcons $platform_icons
+   *   The platform icons service.
    */
-  public function __construct(Connection $database, FileSystemInterface $file_system, ModuleExtensionList $module_extension_list, TimeInterface $time, PlatformManager $platform_manager) {
+  public function __construct(Connection $database, TimeInterface $time, PlatformManager $platform_manager, PlatformIcons $platform_icons) {
     $this->database = $database;
-    $this->fileSystem = $file_system;
-    $this->moduleExtensionList = $module_extension_list;
     $this->time = $time;
     $this->platformManager = $platform_manager;
+    $this->platformIcons = $platform_icons;
   }
 
   /**
@@ -86,10 +74,9 @@ class PlatformForm extends FormBase {
   public static function create(ContainerInterface $container) {
     return new static(
         $container->get('database'),
-        $container->get('file_system'),
-        $container->get('extension.list.module'),
         $container->get('datetime.time'),
-        $container->get('webshare.platform_manager')
+        $container->get('webshare.platform_manager'),
+        $container->get('webshare.platform_icons')
     );
   }
 
@@ -158,18 +145,23 @@ class PlatformForm extends FormBase {
       '#type' => 'managed_file',
       '#title' => $this->t('Platform Icon'),
       '#description' => $this->t('Upload an icon for this platform. Any image size is supported. Supported formats: PNG, SVG, JPG.'),
-      '#upload_location' => 'public://webshare/module_icons/',
       '#upload_validators' => [
         'FileExtension' => [
-          'extensions' => 'png svg jpg jpeg',
+          'extensions' => implode(' ', PlatformIcons::EXTENSIONS),
         ],
       ],
     ];
 
     if ($platform && $platform->image) {
       $form['current_icon'] = [
-        '#markup' => '<div><strong>' . $this->t('Current icon:') . '</strong><br>' .
-        '<img src="/' . $platform->image . '" alt="' . $this->t($platform->name) . '" style="max-width: 32px; max-height: 32px;"></div>',
+        '#type' => 'item',
+        '#title' => $this->t('Current icon:'),
+        'image' => [
+          '#theme' => 'image',
+          '#uri' => $this->platformIcons->url($platform->image),
+          '#alt' => $platform->name,
+          '#attributes' => ['style' => 'max-width: 32px; max-height: 32px;'],
+        ],
       ];
     }
 
@@ -246,6 +238,11 @@ class PlatformForm extends FormBase {
       $form_state->setError($form['icon'], $this->t('An icon is required for new platforms.'));
     }
 
+    $file = empty($values['icon'][0]) ? NULL : File::load($values['icon'][0]);
+    if ($file && $this->platformIcons->read($file->getFileUri()) === NULL) {
+      $form_state->setError($form['icon'], $this->t('The file %name is not a valid icon. Upload another file.', ['%name' => $file->getFilename()]));
+    }
+
     // A non-empty URL template must use a safe scheme (https://, http://,
     // or mailto:). An empty template means copy-to-clipboard mode (the
     // "Copy URL" platform). The [url]/[title] placeholders are optional,
@@ -270,29 +267,15 @@ class PlatformForm extends FormBase {
     $values = $form_state->getValues();
     $platform_id = $values['platform_id'];
 
-    // Handle file upload
-    $image_path = '';
-    if (!empty($values['icon'][0])) {
+    // The uploaded file stays temporary, so cron removes it. The platform gets
+    // its own copy in the public files folder.
+    $image = '';
+    $file = empty($values['icon'][0]) ? NULL : File::load($values['icon'][0]);
+    if ($file) {
       try {
-        $file = File::load($values['icon'][0]);
-        if ($file) {
-          $file->setPermanent();
-          $file->save();
-          $file_uri = $file->getFileUri();
-
-          // Get the original filename and extension
-          $filename = $file->getFilename();
-          $module_path = $this->moduleExtensionList->getPath('webshare');
-          $module_img_path = DRUPAL_ROOT . '/' . $module_path . '/img/' . $filename;
-
-          // Copy file to module img folder
-          $this->fileSystem->copy($file_uri, $module_img_path, FileExists::Replace);
-
-          // Store relative path from module root
-          $image_path = $module_path . '/img/' . $filename;
-        }
+        $image = $this->platformIcons->store($file->getFileUri(), $platform_id);
       } catch (\Exception $e) {
-        $form_state->setError($form['icon'], $this->t('Error processing uploaded file: @message', ['@message' => $e->getMessage()]));
+        $this->messenger()->addError($this->t('The icon could not be saved: @message', ['@message' => $e->getMessage()]));
         return;
       }
     }
@@ -307,8 +290,8 @@ class PlatformForm extends FormBase {
       'enabled' => (int) $values['enabled'],
       'weight' => (int) $values['weight'],
     ];
-    if ($image_path) {
-      $platform_values['image'] = $image_path;
+    if ($image) {
+      $platform_values['image'] = $image;
     }
 
     $this->platformManager->savePlatform($platform_values);

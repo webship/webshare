@@ -21,6 +21,7 @@ webshare/
 ├── src/
 │   ├── WebshareService.php             # Renders the rail via the SDC
 │   ├── WebshareServiceInterface.php
+│   ├── PlatformIcons.php               # Stores uploaded icons, builds icon URLs
 │   ├── Form/
 │   │   ├── WebshareConfigForm.php      # /admin/config/services/webshare
 │   │   ├── PlatformForm.php            # Add/Edit platform modal

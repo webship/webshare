@@ -2,6 +2,9 @@ services:
   webshare.platform_manager:
     class: Drupal\webshare\PlatformManager
     arguments: ['@database', '@datetime.time']
+  webshare.platform_icons:
+    class: Drupal\webshare\PlatformIcons
+    arguments: ['@file_system', '@file_url_generator', '@stream_wrapper_manager', '@extension.list.module']
   webshare.service:
     class: Drupal\webshare\WebshareService
     factory: ['Drupal\webshare\WebshareService', 'create']

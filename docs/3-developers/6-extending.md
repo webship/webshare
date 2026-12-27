@@ -80,7 +80,7 @@ Edit modal (Admin > Webshare > Edit) or by updating the row:
 
 ```php
 \Drupal::database()->update('webshare_platforms')
-  ->fields(['image' => 'my-theme://icons/linkedin.svg'])
+  ->fields(['image' => 'public://icons/linkedin.svg'])
   ->condition('platform_id', 'linkedin')
   ->execute();
 \Drupal\Core\Cache\Cache::invalidateTags(['webshare_platforms']);
@@ -89,6 +89,7 @@ Edit modal (Admin > Webshare > Edit) or by updating the row:
 `WebshareService::build()` accepts any of:
 
 - A bare filename (resolved against `<module>/img/`).
+- A stream wrapper URI, such as `public://icons/linkedin.svg`.
 - An absolute path beginning with `/`.
 - An absolute URL starting with `http`.
 

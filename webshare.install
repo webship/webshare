@@ -6,6 +6,8 @@
  */
 
 use Drupal\Core\Database\Database;
+use Drupal\Core\File\FileExists;
+use Drupal\webshare\PlatformIcons;
 
 /**
  * Implements hook_schema().
@@ -244,4 +246,67 @@ function webshare_update_8004() {
       return t('Webshare Icons API config keys initialised.');
   }
     return t('Webshare Icons API config keys already present.');
+}
+
+/**
+ * Keep the uploaded platform icons in the public files folder.
+ */
+function webshare_update_8005() {
+    $database = Database::getConnection();
+  if (!$database->schema()->tableExists('webshare_platforms')) {
+      return;
+  }
+
+    $icons = \Drupal::service('webshare.platform_icons');
+    $file_system = \Drupal::service('file_system');
+    $directory = PlatformIcons::DIRECTORY;
+
+  // Give the SVG icons uploaded so far the same treatment as a new upload.
+    $unusable = [];
+    $files = is_dir($directory) ? $file_system->scanDirectory($directory, '/\.svg$/i') : [];
+  foreach (array_keys($files) as $uri) {
+    $data = $icons->read($uri);
+    if ($data === NULL) {
+        $unusable[] = basename($uri);
+        $file_system->delete($uri);
+    } elseif ($data !== file_get_contents($uri)) {
+        $file_system->saveData($data, $uri, FileExists::Replace);
+    }
+  }
+
+  // Uploaded icons were stored as a path in the module folder. The icons of
+  // the module itself are stored as a file name only.
+    $moved = 0;
+    $missing = [];
+    $platforms = $database->select('webshare_platforms', 'wp')
+      ->fields('wp', ['platform_id', 'image'])
+      ->condition('image', '%/webshare/img/%', 'LIKE')
+      ->execute()
+      ->fetchAllKeyed();
+  foreach ($platforms as $platform_id => $image) {
+    $uploaded = $directory . '/' . basename($image);
+    $path = DRUPAL_ROOT . '/' . ltrim($image, '/');
+    if (is_file($uploaded)) {
+        $uri = $uploaded;
+    } elseif ($icons->read($path) !== NULL) {
+        $uri = $icons->store($path, $platform_id);
+    } else {
+        $missing[] = $platform_id;
+        continue;
+    }
+    \Drupal::service('webshare.platform_manager')->savePlatform([
+      'platform_id' => $platform_id,
+      'image' => $uri,
+    ]);
+    $moved++;
+  }
+
+    $message = 'Platform icons moved to the public files folder: ' . $moved . '.';
+  if ($unusable) {
+      $message .= ' Removed, not a valid SVG: ' . implode(', ', $unusable) . '.';
+  }
+  if ($missing) {
+      $message .= ' Upload the icon again for: ' . implode(', ', $missing) . '.';
+  }
+    return $message;
 }
