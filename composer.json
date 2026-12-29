@@ -19,7 +19,6 @@
         "enshrined/svg-sanitize": "^1.1.1"
     },
     "require-dev": {
-        "drupal/canvas": "^1.4",
-        "drush/drush": "^13"
+        "drupal/canvas": "^1.4"
     }
 }
