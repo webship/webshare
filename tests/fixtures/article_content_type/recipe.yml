@@ -1,0 +1,58 @@
+name: 'Article content type'
+description: "Article content type for the CI site on Drupal 12, whose core no longer ships the article_content_type recipe. The same as Drupal 11.5's recipe, without the image field and with a core Long text body."
+type: 'Content type'
+install:
+  - node
+  - path
+  - text
+config:
+  import:
+    node:
+      - core.entity_view_mode.node.full
+      - core.entity_view_mode.node.rss
+      - core.entity_view_mode.node.teaser
+  actions:
+    core.entity_form_display.node.article.default:
+      createIfNotExists:
+        targetEntityType: node
+        bundle: article
+        mode: default
+        status: true
+      setComponents:
+        - name: body
+          options:
+            type: text_textarea
+            weight: 2
+            region: content
+        - name: title
+          options:
+            type: string_textfield
+            weight: 0
+            region: content
+        - name: path
+          options:
+            type: path
+            weight: 30
+            region: content
+        - name: status
+          options:
+            type: boolean_checkbox
+            weight: 120
+            region: content
+    core.entity_view_display.node.article.default:
+      createIfNotExists:
+        targetEntityType: node
+        bundle: article
+        mode: default
+        status: true
+      setComponents:
+        - name: body
+          options:
+            type: text_default
+            label: hidden
+            weight: 0
+            region: content
+        - name: links
+          options:
+            weight: 100
+            region: content

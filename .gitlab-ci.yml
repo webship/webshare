@@ -223,13 +223,15 @@ webship-js-drupal-core:
     # page recipe (it creates the Basic page type and one published page).
     - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '\Drupal::service("theme_installer")->install(["olivero"]); \Drupal::configFactory()->getEditable("system.theme")->set("default", "olivero")->save();'
     - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '\Drupal\Core\Recipe\RecipeRunner::processRecipe(\Drupal\Core\Recipe\Recipe::createFromDirectory($argv[2]));' $CI_PROJECT_DIR/tests/fixtures/front_page
-    # Core's Standard profile no longer ships the Article content type (it moved
-    # to the optional `article_content_type` recipe) - apply it so the
-    # "node.article.full" content template below has a real bundle to attach
-    # to. Without this, Canvas\Entity\ContentTemplate::label() throws
-    # "The 'article' bundle of the node entity type has no label." while
+    # Core's Standard profile no longer ships the Article content type - apply
+    # a recipe for it so the "node.article.full" content template below has a
+    # real bundle to attach to. Without this, Canvas\Entity\ContentTemplate::label()
+    # throws "The 'article' bundle of the node entity type has no label." while
     # rendering the seeded blog node, which is a 500, not a webshare bug.
-    - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '\Drupal\Core\Recipe\RecipeRunner::processRecipe(\Drupal\Core\Recipe\Recipe::createFromDirectory($argv[2]));' $CI_PROJECT_DIR/$_WEB_ROOT/core/recipes/article_content_type
+    # Drupal 12 core no longer ships the article_content_type recipe: apply the
+    # copy in tests/fixtures (no image field, a core Long text body) when core has none.
+    - R=$CI_PROJECT_DIR/$_WEB_ROOT/core/recipes/article_content_type; test -d $R || R=$CI_PROJECT_DIR/tests/fixtures/article_content_type;
+      php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '\Drupal\Core\Recipe\RecipeRunner::processRecipe(\Drupal\Core\Recipe\Recipe::createFromDirectory($argv[2]));' $R
     # The suite does not use the Update module; its status messages would
     # fail the admin scenarios that expect no error (#3591916).
     - php $CI_PROJECT_DIR/tests/scripts/dr-eval.php '\Drupal::service("module_installer")->install(["webshare", "canvas"]); \Drupal::service("module_installer")->uninstall(["update"]);'
