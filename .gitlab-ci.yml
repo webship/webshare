@@ -21,8 +21,8 @@ include:
       - "/includes/include.drupalci.workflows.yml"
 
 variables:
-  # For now, build and test with PHP 8.5.
-  _TARGET_PHP: "8.5"
+  # Build and test with Drupal 12 (set in the composer job below) and PHP 8.6.
+  _TARGET_PHP: "8.6"
   COMPOSER_FLAGS: "--no-strict-lock"
   COMPOSER_MEMORY_LIMIT: "-1"
   # No yarn.lock is committed; Yarn 4 defaults to immutable installs and would
@@ -32,8 +32,9 @@ variables:
 # 2.1.x supports Drupal 12 only.
 composer:
   variables:
-    DRUPAL_CORE: "12.0.1"
-    IGNORE_PROJECT_DRUPAL_CORE_VERSION: 1
+    # The CI templates give the composer job their stable core (11.5): build Drupal 12.
+    DRUPAL_CORE: "^12"
+    IGNORE_PROJECT_DRUPAL_CORE_VERSION: 0
 
 .composer-base:
   variables:
@@ -113,7 +114,7 @@ phpstan:
 # and it still gates the merge like every other job here.
 "🔬 PHPStan":
   stage: validate
-  image: php:8.5-cli
+  image: php:8.6-cli
   needs: []
   before_script:
     - apt-get update -y > /dev/null && apt-get install -y -qq git unzip zip > /dev/null
@@ -127,10 +128,10 @@ phpstan:
         "type": "project",
         "require-dev": {
           "phpstan/phpstan": "^2.2",
-          "drupal/core": "~11.4.0",
+          "drupal/core": "^12",
           "enshrined/svg-sanitize": "^1.1.1",
-          "symfony/filesystem": "^7.0",
-          "symfony/finder": "^7.0"
+          "symfony/filesystem": "^8.0",
+          "symfony/finder": "^8.0"
         },
         "config": {
           "allow-plugins": false
@@ -222,7 +223,6 @@ webship-js-drupal-12:
     DRUPAL_TEST_BASE_URL: "http://localhost"
     LAUNCH_URL: "http://localhost"
     FORCE_COLOR: "1"
-    _TARGET_PHP: "8.5"
     _D12_BUILD_DIR: "/tmp/d12-build"
     DRUPAL_ROOT: "/tmp/d12-build/web"
   artifacts:
