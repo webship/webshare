@@ -2,18 +2,27 @@ webshare.settings:
   type: config_object
   mapping:
     buttons:
+      type: sequence
+      label: 'Legacy platform list, used only when the webshare_platforms table is empty'
+      sequence:
+        type: webshare.image_button
+    share_icon:
       type: mapping
+      label: 'Share icon'
       mapping:
-        facebook_share:
-          type: webshare.image_button
-        x:
-          type: webshare.image_button
-        linkedin:
-          type: webshare.image_button
-        whatsapp:
-          type: webshare.image_button
-        copy:
-          type: webshare.image_button
+        image:
+          type: string
+          label: 'Image file'
+        alt:
+          type: label
+          label: 'Alternative text'
+    location:
+      type: string
+      label: 'Legacy automatic placement: content or links'
+      nullable: true
+    collapsible:
+      type: integer
+      label: 'Unused'
     title:
       type: string
     display_title:

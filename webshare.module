@@ -191,7 +191,7 @@ function webshare_inject_into_entity_forms(&$form, FormStateInterface $form_stat
     $enabled_types = $config->get('content_types');
   }
 
-  if ($config->get('per_entity') && in_array($entity->bundle(), $enabled_types)) {
+  if ($config->get('per_entity') && in_array($entity->bundle(), (array) $enabled_types, TRUE)) {
     $enabled_products = $config->get('enabled_entities.' . $entity->getEntityTypeId()) ?? [];
     $entity_is_enabled = in_array($entity->id(), $enabled_products);
 

@@ -69,7 +69,10 @@ class WebshareField extends FieldPluginBase
    */
   public function render(ResultRow $values)
   {
-      $node = $values->_entity;
+      $node = $this->getEntity($values);
+    if (!$node || $node->isNew()) {
+        return '';
+    }
       $url = $node->toUrl()->setAbsolute()->toString();
       $id = $node->getEntityTypeId() . $node->id();
 

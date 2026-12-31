@@ -2,6 +2,7 @@
 
 namespace Drupal\webshare\Form;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Cache\CacheBackendInterface;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Config\TypedConfigManagerInterface;
@@ -372,7 +373,7 @@ class WebshareConfigForm extends ConfigFormBase
       ->set('mobile_platforms', array_values(array_filter($form_values['mobile_platforms'] ?? [])))
       ->save();
 
-      $this->renderCache->deleteAll();
+      Cache::invalidateTags(['webshare_platforms']);
       parent::submitForm($form, $form_state);
   }
 }

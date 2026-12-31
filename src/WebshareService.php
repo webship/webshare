@@ -2,6 +2,8 @@
 
 namespace Drupal\webshare;
 
+use Drupal\Component\Utility\Html;
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Condition\ConditionManager;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
@@ -173,7 +175,8 @@ class WebshareService implements WebshareServiceInterface {
     $build['#more_buttons'] = array_intersect_key($buttons, array_flip($more_keys));
     $build['#mobile_keys'] = array_values($config->get('mobile_platforms') ?? []);
     $build['#placement'] = $placement;
-    $build['#webshare_links_id'] = 'webshare-links-' . $id;
+    // Unique on the page, also for two bars on one page or an empty id.
+    $build['#webshare_links_id'] = Html::getUniqueId('webshare-links-' . $id);
 
     if ($config->get('display_title')) {
       $build['#title'] = $this->t($config->get('title'));
@@ -192,7 +195,7 @@ class WebshareService implements WebshareServiceInterface {
     // and platforms, so never serve one page's links on another page.
     $build['#cache'] = [
       'contexts' => ['url.path', 'url.site'],
-      'tags' => $config->getCacheTags(),
+      'tags' => Cache::mergeTags($config->getCacheTags(), ['webshare_platforms']),
     ];
 
     if ($config->get('style') == 'webshare') {

@@ -2,6 +2,7 @@
 
 namespace Drupal\webshare\Form;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Form\ConfirmFormBase;
 use Drupal\Core\Form\FormStateInterface;
@@ -114,6 +115,7 @@ class PlatformDeleteForm extends ConfirmFormBase {
     $this->database->delete('webshare_platforms')
       ->condition('platform_id', $this->platform->platform_id)
       ->execute();
+    Cache::invalidateTags(['webshare_platforms']);
 
     $this->messenger()->addMessage($this->t(
         'Platform %name has been deleted.',

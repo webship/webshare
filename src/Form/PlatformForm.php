@@ -6,6 +6,7 @@ use Drupal\Core\Ajax\AjaxResponse;
 use Drupal\Core\Ajax\CloseDialogCommand;
 use Drupal\Core\Ajax\RedirectCommand;
 use Drupal\Core\Ajax\ReplaceCommand;
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Database\Connection;
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Extension\ModuleExtensionList;
@@ -318,6 +319,7 @@ class PlatformForm extends FormBase {
 
       $this->messenger()->addMessage($this->t('Platform %name has been added.', ['%name' => $values['name']]));
     }
+    Cache::invalidateTags(['webshare_platforms']);
   }
 
   /**
