@@ -17,12 +17,14 @@
  *  - more_buttons: The share buttons behind the More button.
  *  - mobile_keys: The platforms that stay next to the Share button on phones
  *    that can share.
- *  - placement: floating, button or inline.
+ *  - placement: floating, button, inline, bottom_bar or list.
  *  - native_share: Whether to offer the device share sheet (Web Share API).
  *    The Share button stays hidden in browsers that cannot share the URL.
  *  - share_url: The URL being shared.
  *  - share_title: The title of the page being shared.
  *  - share_glyph: The single-colour share icon, when the glyph icons are on.
+ *  - fab: Whether to add the round Share button that the floating bar shows
+ *    below the breakpoint in the Share button mobile mode.
  *
  * The More button and the menu need the module JavaScript; without it every
  * link shows.
@@ -39,6 +41,12 @@
     <button type="button" class="webshare__toggle" aria-expanded="false" aria-controls="{{ panel_id }}">
       {% if share_glyph %}<span class="webshare__icon" aria-hidden="true">{{ share_glyph }}</span>{% else %}<img src="{{ share_icon.src }}" alt="" width="20" height="20">{% endif %}
       <span class="webshare__toggle-label">{{ 'Share'|t }}</span>
+    </button>
+  {% endif %}
+  {% if fab %}
+    <button type="button" class="webshare__fab" aria-expanded="false" aria-controls="{{ panel_id }}">
+      {% if share_glyph %}{{ share_glyph }}{% else %}<img src="{{ share_icon.src }}" alt="" width="24" height="24">{% endif %}
+      <span class="visually-hidden">{{ 'Share'|t }}</span>
     </button>
   {% endif %}
   <div id="{{ panel_id }}" class="webshare__panel">

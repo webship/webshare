@@ -26,6 +26,28 @@ button:
   dependencies:
     - webshare/base
 
+bottom-bar:
+  css:
+    theme:
+      css/bottom-bar.css: {}
+  dependencies:
+    - webshare/base
+
+list:
+  css:
+    theme:
+      css/list.css: {}
+  dependencies:
+    - webshare/base
+
+# The floating bar at other breakpoints and in the other mobile modes.
+breakpoints:
+  css:
+    theme:
+      css/breakpoints.css: {}
+  dependencies:
+    - webshare/floating
+
 # Display, icon, shape, size, colour and spacing other than the defaults.
 styles:
   css:

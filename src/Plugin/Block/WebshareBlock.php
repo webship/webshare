@@ -104,6 +104,8 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
               'floating' => $this->t('Floating bar: on the edge of the window on wide screens, at the bottom of the screen on phones'),
               'button' => $this->t('Share button: opens a menu of the links, or the device share sheet on phones'),
               'inline' => $this->t('Row of buttons where the block is placed'),
+              'bottom_bar' => $this->t('Bar at the bottom of the screen, at every width'),
+              'list' => $this->t('Plain list, for a footer or a sidebar'),
           ],
           '#default_value' => $this->configuration['placement'] ?? 'floating',
       ];

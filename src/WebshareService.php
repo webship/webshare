@@ -83,14 +83,15 @@ class WebshareService implements WebshareServiceInterface {
     // edge of the viewport; a button opens a menu of the links; inline is a
     // row of buttons. The legacy webshare-left / webshare-right classes stay
     // for themes that target them.
-    $placement = $options['placement'] ?? 'floating';
-    if (!in_array($placement, ['floating', 'button', 'inline'], TRUE)) {
+    $placement = $options['placement'] ?? $settings->get('layout');
+    if (!in_array($placement, ['floating', 'button', 'inline', 'bottom_bar', 'list'], TRUE)) {
       $placement = 'floating';
     }
+    $layout_class = str_replace('_', '-', $placement);
     $side = $settings->get('floating.edge') === 'end' ? 'end' : 'start';
     $build['#attributes']['class'] = [
       'webshare-block',
-      'webshare--' . $placement,
+      'webshare--' . $layout_class,
       'webshare--' . $side,
       $side === 'end' ? 'webshare-right' : 'webshare-left',
       'webshare--' . ($labels ? 'custom' : 'icons'),
@@ -98,7 +99,15 @@ class WebshareService implements WebshareServiceInterface {
     // Style modifiers, only for values other than the defaults, so a site
     // that keeps the defaults renders the same markup as before.
     $modifiers = $this->styleModifiers($settings);
+    $layout_modifiers = $this->layoutModifiers($settings, $placement);
+    $modifiers = array_merge($modifiers, $layout_modifiers);
     $build['#attributes']['class'] = array_merge($build['#attributes']['class'], $modifiers);
+    if ($placement === 'floating' && $settings->get('floating.offset') !== 50 && is_int($settings->get('floating.offset'))) {
+      $build['#attributes']['style'] = '--webshare-offset: ' . max(0, min(100, $settings->get('floating.offset'))) . '%';
+    }
+    if ($placement === 'floating' && isset(static::BREAKPOINTS[$settings->get('mobile.breakpoint')]) && $settings->get('mobile.breakpoint') !== 'lg') {
+      $build['#attributes']['data-webshare-breakpoint'] = static::BREAKPOINTS[$settings->get('mobile.breakpoint')];
+    }
     $icon_source = $settings->get('icon_source');
     $build['#attributes']['aria-label'] = $this->t('Share this page');
 
@@ -183,7 +192,8 @@ class WebshareService implements WebshareServiceInterface {
       }
     }
     // Some platforms sit behind a More button.
-    $more_keys = $settings->get('more.platforms') ?? [];
+    // The plain list has no More button and no native Share button.
+    $more_keys = $placement === 'list' ? [] : ($settings->get('more.platforms') ?? []);
     $build['#buttons'] = array_diff_key($buttons, array_flip($more_keys));
     $build['#more_buttons'] = array_intersect_key($buttons, array_flip($more_keys));
     $build['#mobile_keys'] = array_values($settings->get('mobile.networks') ?? []);
@@ -203,7 +213,8 @@ class WebshareService implements WebshareServiceInterface {
       'src' => $base_url . '/' . $module_path . '/img/' . ($config->get('share_icon.image') ?: 'share-icon.svg'),
       'alt' => $this->t($config->get('share_icon.alt') ?: 'Share icon'),
     ];
-    $build['#native_share'] = $settings->get('mobile.native_share');
+    $build['#native_share'] = $placement === 'list' ? FALSE : $settings->get('mobile.native_share');
+    $build['#fab'] = in_array('webshare--mobile-button', $layout_modifiers, TRUE);
     $build['#share_url'] = $url;
     $build['#share_title'] = (string) $title;
 
@@ -218,9 +229,12 @@ class WebshareService implements WebshareServiceInterface {
     // 1.0 Custom style) load them only when the settings say so.
     // Each layout has its own small library, which brings webshare/base.
     if (!$labels || $settings->attaches('css')) {
-      $library[] = 'webshare/' . $placement;
-      if ($modifiers) {
+      $library[] = 'webshare/' . $layout_class;
+      if (array_diff($modifiers, $layout_modifiers)) {
         $library[] = 'webshare/styles';
+      }
+      if (array_diff($layout_modifiers, ['webshare--list-column'])) {
+        $library[] = 'webshare/breakpoints';
       }
     }
     if (!$labels || $settings->attaches('js')) {
@@ -234,6 +248,40 @@ class WebshareService implements WebshareServiceInterface {
     }
 
     return $build;
+  }
+
+  /**
+   * The mobile breakpoints, in pixels.
+   */
+  public const BREAKPOINTS = ['sm' => 576, 'md' => 768, 'lg' => 992, 'xl' => 1200];
+
+  /**
+   * The layout classes for the values that differ from the defaults.
+   *
+   * @param \Drupal\webshare\WebshareSettings $settings
+   *   The settings.
+   * @param string $layout
+   *   The layout.
+   *
+   * @return string[]
+   *   CSS classes.
+   */
+  protected function layoutModifiers(WebshareSettings $settings, string $layout): array {
+    $classes = [];
+    if ($layout === 'floating') {
+      $breakpoint = $settings->get('mobile.breakpoint');
+      if (isset(static::BREAKPOINTS[$breakpoint]) && $breakpoint !== 'lg') {
+        $classes[] = 'webshare--bp-' . $breakpoint;
+      }
+      $mode = $settings->get('mobile.mode');
+      if (in_array($mode, ['same', 'hidden', 'button'], TRUE)) {
+        $classes[] = 'webshare--mobile-' . $mode;
+      }
+    }
+    if ($layout === 'list' && $settings->get('list.direction') === 'column') {
+      $classes[] = 'webshare--list-column';
+    }
+    return $classes;
   }
 
   /**

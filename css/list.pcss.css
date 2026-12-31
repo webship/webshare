@@ -1,0 +1,27 @@
+/**
+ * @file
+ * Webshare layout: a plain list for footers and sidebars.
+ */
+
+.webshare--list {
+  position: relative;
+}
+
+.webshare--list .webshare__panel,
+.webshare--list .webshare__list {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--webshare-gap);
+}
+
+.webshare--list.webshare--list-column .webshare__panel,
+.webshare--list.webshare--list-column .webshare__list {
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.webshare--list .webshare__status {
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+}

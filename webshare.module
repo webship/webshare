@@ -39,6 +39,7 @@ function webshare_theme($existing, $type, $theme, $path) {
         'mobile_keys' => [],
         'placement' => 'floating',
         'share_glyph' => NULL,
+        'fab' => FALSE,
       ],
       'template' => 'webshare',
     ],

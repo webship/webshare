@@ -1,0 +1,84 @@
+/**
+ * @file
+ * Webshare layout: a compact bar fixed at the bottom of the screen at every
+ * width, with bottom padding on the page. Generated from the floating bar's
+ * narrow rules.
+ */
+
+.webshare--bottom-bar {
+  position: fixed;
+  z-index: var(--webshare-z-index);
+  padding: var(--webshare-padding);
+  border: 1px solid var(--webshare-border);
+  background: var(--webshare-bg);
+}
+
+.webshare--bottom-bar {
+  inset-inline: 0;
+  inset-block-end: 0;
+  padding-block-end: calc(var(--webshare-padding) + env(safe-area-inset-bottom, 0px));
+  border-width: 1px 0 0;
+  box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.08);
+}
+
+.webshare--bottom-bar .webshare__title {
+  position: absolute;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  white-space: nowrap;
+  border: 0;
+}
+
+.webshare--bottom-bar .webshare__panel {
+  display: flex;
+  overflow-x: auto;
+  align-items: center;
+  gap: var(--webshare-gap);
+  scrollbar-width: none;
+}
+
+.webshare--bottom-bar .webshare__list {
+  flex: none;
+  flex-direction: row;
+}
+
+.webshare--bottom-bar .webshare__list--more {
+  margin: 0;
+  padding: 0;
+  padding-inline-start: var(--webshare-gap);
+  border: 0;
+  border-inline-start: 1px solid var(--webshare-border);
+}
+
+.webshare--bottom-bar .webshare__panel::before,
+.webshare--bottom-bar .webshare__panel::after {
+  content: "";
+}
+
+.webshare--bottom-bar .webshare__panel::before {
+  margin-inline-start: auto;
+}
+
+.webshare--bottom-bar .webshare__panel::after {
+  margin-inline-end: auto;
+}
+
+.webshare--bottom-bar.webshare--can-share .webshare__item:not(.webshare__item--mobile),
+.webshare--bottom-bar.webshare--can-share .webshare__list--more {
+  display: none;
+}
+
+.webshare--bottom-bar .webshare__status {
+  inset-block-end: calc(100% + 8px);
+  inset-inline: 0;
+  width: max-content;
+  margin-inline: auto;
+}
+
+body:has(.webshare--bottom-bar) {
+  padding-block-end: calc(var(--webshare-bar-height) + env(safe-area-inset-bottom, 0px));
+}

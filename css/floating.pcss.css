@@ -17,8 +17,8 @@
 /* Wide screens: a vertical bar on the viewport edge. */
 @media (min-width: 992px) {
   .webshare--floating {
-    inset-block-start: 50%;
-    transform: translateY(-50%);
+    inset-block-start: var(--webshare-offset, 50%);
+    transform: translateY(calc(-1 * var(--webshare-offset, 50%)));
   }
 
   .webshare--floating .webshare__panel {

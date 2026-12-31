@@ -7,7 +7,19 @@
  * shows the Share button first with the few platforms of mobile_platforms.
  */
 ((Drupal, once) => {
-  const narrow = window.matchMedia('(max-width: 991.98px)');
+  /**
+   * The narrow-screen media query of a bar, from its breakpoint.
+   *
+   * @param {HTMLElement} bar
+   *   The share bar.
+   *
+   * @return {MediaQueryList}
+   *   The query; the floating bar default is 992 px.
+   */
+  function narrowQuery(bar) {
+    const breakpoint = Number(bar.dataset.webshareBreakpoint) || 992;
+    return window.matchMedia(`(max-width: ${breakpoint - 0.02}px)`);
+  }
 
   /**
    * Copies text to the clipboard.
@@ -163,6 +175,7 @@
         bar.classList.add('webshare--js');
         const url = bar.dataset.webshareUrl || window.location.href;
         const sharing = canShare(url);
+        const narrow = narrowQuery(bar);
 
         if (sharing) {
           bar.classList.add('webshare--can-share');
@@ -190,6 +203,31 @@
             more.setAttribute('aria-expanded', open ? 'true' : 'false');
             moreList.hidden = !open;
             bar.classList.toggle('webshare--more-open', open);
+          });
+        }
+
+        // The round Share button of the floating bar on narrow screens opens
+        // the share sheet when the browser can share, otherwise the links.
+        const fab = bar.querySelector('.webshare__fab');
+        if (fab) {
+          fab.addEventListener('click', () => {
+            if (sharing) {
+              nativeShare(bar);
+              return;
+            }
+            const open = !bar.classList.contains('webshare--open');
+            bar.classList.toggle('webshare--open', open);
+            fab.setAttribute('aria-expanded', open ? 'true' : 'false');
+          });
+          bar.addEventListener('keydown', (event) => {
+            if (
+              event.key === 'Escape' &&
+              bar.classList.contains('webshare--open')
+            ) {
+              bar.classList.remove('webshare--open');
+              fab.setAttribute('aria-expanded', 'false');
+              fab.focus();
+            }
           });
         }
 

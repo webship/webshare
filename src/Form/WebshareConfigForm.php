@@ -344,6 +344,68 @@ class WebshareConfigForm extends ConfigFormBase
       'invisible' => [':input[name="style_icon_source"]' => ['value' => 'image']],
       ];
 
+      $form['layout'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Layout'),
+      '#group' => 'platforms',
+      '#weight' => 4,
+      ];
+      $form['layout']['layout_layout'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Layout'),
+      '#description' => $this->t('For the Webshare field and the legacy automatic placement. Each Webshare block has its own Display setting.'),
+      '#options' => [
+        'floating' => $this->t('Floating bar'),
+        'inline' => $this->t('Row of buttons'),
+        'button' => $this->t('Share button with a menu'),
+        'bottom_bar' => $this->t('Bar at the bottom of the screen'),
+        'list' => $this->t('Plain list'),
+      ],
+      '#default_value' => $settings->get('layout'),
+      ];
+      $form['layout']['layout_offset'] = [
+      '#type' => 'number',
+      '#title' => $this->t('Floating bar: position from the top, in percent of the window'),
+      '#min' => 0,
+      '#max' => 100,
+      '#default_value' => $settings->get('floating.offset'),
+      ];
+      $form['layout']['layout_list_direction'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('Plain list direction'),
+      '#options' => ['row' => $this->t('Row'), 'column' => $this->t('Column')],
+      '#default_value' => $settings->get('list.direction'),
+      ];
+
+      $form['mobile'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Mobile'),
+      '#group' => 'platforms',
+      '#weight' => 6,
+      ];
+      $form['mobile']['mobile_breakpoint'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Floating bar: narrow screens are below'),
+      '#options' => [
+        'sm' => $this->t('576 px'),
+        'md' => $this->t('768 px'),
+        'lg' => $this->t('992 px'),
+        'xl' => $this->t('1200 px'),
+      ],
+      '#default_value' => $settings->get('mobile.breakpoint'),
+      ];
+      $form['mobile']['mobile_mode'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Floating bar on narrow screens'),
+      '#options' => [
+        'bottom_bar' => $this->t('A bar at the bottom of the screen'),
+        'button' => $this->t('A round Share button at the bottom'),
+        'same' => $this->t('The same bar on the edge'),
+        'hidden' => $this->t('Hidden'),
+      ],
+      '#default_value' => $settings->get('mobile.mode'),
+      ];
+
       $platform_options = [];
       foreach ($this->getPlatforms() as $platform) {
         $platform_options[$platform->platform_id] = $platform->name;
@@ -423,6 +485,20 @@ class WebshareConfigForm extends ConfigFormBase
       ->set('appearance.mobile.native_share', (bool) $form_values['native_share'])
       ->set('appearance.more.platforms', array_values(array_filter($form_values['more_platforms'] ?? [])))
       ->set('appearance.mobile.networks', array_values(array_filter($form_values['mobile_platforms'] ?? [])));
+    $layout = [
+      'layout_layout' => 'layout',
+      'layout_list_direction' => 'list.direction',
+      'mobile_breakpoint' => 'mobile.breakpoint',
+      'mobile_mode' => 'mobile.mode',
+    ];
+    foreach ($layout as $field => $key) {
+      if (isset($form_values[$field])) {
+          $config->set('appearance.' . $key, $form_values[$field]);
+      }
+    }
+    if (isset($form_values['layout_offset']) && $form_values['layout_offset'] !== '') {
+        $config->set('appearance.floating.offset', max(0, min(100, (int) $form_values['layout_offset'])));
+    }
     foreach (['display', 'icon_source', 'color_mode', 'shape', 'size', 'spacing'] as $key) {
       if (isset($form_values['style_' . $key])) {
           $config->set('appearance.' . $key, $form_values['style_' . $key]);
