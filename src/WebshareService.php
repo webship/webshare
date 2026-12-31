@@ -5,6 +5,9 @@ namespace Drupal\webshare;
 use Drupal\Component\Utility\Html;
 use Drupal\Core\Render\Markup;
 use Drupal\Core\Cache\Cache;
+use Drupal\Core\Cache\CacheableMetadata;
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Render\BubbleableMetadata;
 use Drupal\Core\Condition\ConditionManager;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Database\Connection;
@@ -109,6 +112,26 @@ class WebshareService implements WebshareServiceInterface {
       $build['#attributes']['data-webshare-breakpoint'] = static::BREAKPOINTS[$settings->get('mobile.breakpoint')];
     }
     $icon_source = $settings->get('icon_source');
+
+    // Share text: the title and summary patterns take tokens of the entity.
+    $metadata = new BubbleableMetadata();
+    $entity = $options['entity'] ?? NULL;
+    $token_data = $entity instanceof EntityInterface ? [$entity->getEntityTypeId() => $entity] : [];
+    $title = (string) $title;
+    if (($pattern = (string) $settings->get('text.title')) !== '') {
+      $title = \Drupal::token()->replacePlain($pattern, $token_data, ['clear' => TRUE], $metadata);
+    }
+    $summary = '';
+    if (($pattern = (string) $settings->get('text.summary')) !== '') {
+      $summary = \Drupal::token()->replacePlain($pattern, $token_data, ['clear' => TRUE], $metadata);
+    }
+    if ($summary !== '') {
+      $build['#attributes']['data-webshare-text'] = $summary;
+    }
+    $open = $settings->get('behaviour.open');
+    $utm = $settings->get('url.utm');
+    $hashtags = (string) $settings->get('x.hashtags');
+    $via = (string) $settings->get('x.via');
     $build['#attributes']['aria-label'] = $this->t('Share this page');
 
     // Get enabled platforms from database (fallback to config if table doesn't exist)
@@ -158,7 +181,13 @@ class WebshareService implements WebshareServiceInterface {
         '#url' => $url,
         '#share_title' => (string) $title,
         '#platform' => $platform,
+        '#open' => in_array($open, ['popup', 'same_tab'], TRUE) ? $open : 'new_tab',
       ];
+      $page_url = !empty($utm['enabled']) ? ShareUrlBuilder::withUtm($url, $key, $utm) : $url;
+      $buttons[$key]['#share_href'] = ShareUrlBuilder::build((string) $platform->url_template, $key, empty($platform->is_custom), $page_url, $title, $summary, $hashtags, $via);
+      if (empty($platform->url_template)) {
+        $buttons[$key]['#url'] = $page_url;
+      }
 
       $icon = !$labels ? $this->platformIcon($key, $icon_source) : NULL;
       if ($icon) {
@@ -216,7 +245,7 @@ class WebshareService implements WebshareServiceInterface {
     $build['#native_share'] = $placement === 'list' ? FALSE : $settings->get('mobile.native_share');
     $build['#fab'] = in_array('webshare--mobile-button', $layout_modifiers, TRUE);
     $build['#share_url'] = $url;
-    $build['#share_title'] = (string) $title;
+    $build['#share_title'] = $title;
 
     // The share links depend on the page being viewed and on the settings
     // and platforms, so never serve one page's links on another page.
@@ -224,6 +253,8 @@ class WebshareService implements WebshareServiceInterface {
       'contexts' => ['url.path', 'url.site'],
       'tags' => Cache::mergeTags($config->getCacheTags(), ['webshare_platforms']),
     ];
+    // Tokens may add their own cacheability.
+    CacheableMetadata::createFromRenderArray($build)->merge($metadata)->applyTo($build);
 
     // Icons always load the Webshare CSS and JavaScript. Text buttons (the
     // 1.0 Custom style) load them only when the settings say so.

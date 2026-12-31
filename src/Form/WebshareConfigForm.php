@@ -406,6 +406,61 @@ class WebshareConfigForm extends ConfigFormBase
       '#default_value' => $settings->get('mobile.mode'),
       ];
 
+      $form['behaviour'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Behaviour'),
+      '#group' => 'platforms',
+      '#weight' => 7,
+      ];
+      $form['behaviour']['behaviour_open'] = [
+      '#type' => 'select',
+      '#title' => $this->t('Share links open'),
+      '#options' => [
+        'new_tab' => $this->t('In a new tab'),
+        'popup' => $this->t('In a small window'),
+        'same_tab' => $this->t('In the same tab'),
+      ],
+      '#default_value' => $settings->get('behaviour.open'),
+      ];
+      $form['behaviour']['text_title'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Share title'),
+      '#description' => $this->t('Empty: the title of the content. Takes tokens, such as [node:title] or [site:name].'),
+      '#default_value' => $settings->get('text.title'),
+      ];
+      $form['behaviour']['text_summary'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Share summary'),
+      '#description' => $this->t('Goes into the email body and the device share sheet. Takes tokens.'),
+      '#default_value' => $settings->get('text.summary'),
+      ];
+      $form['behaviour']['x_hashtags'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('Hashtags'),
+      '#description' => $this->t('Comma-separated, without #. Added to X, Bluesky, Mastodon and Threads.'),
+      '#default_value' => $settings->get('x.hashtags'),
+      ];
+      $form['behaviour']['x_via'] = [
+      '#type' => 'textfield',
+      '#title' => $this->t('X account'),
+      '#description' => $this->t('Without @. Added to X as "via".'),
+      '#default_value' => $settings->get('x.via'),
+      '#maxlength' => 15,
+      ];
+      $form['behaviour']['utm_enabled'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Add UTM parameters to the shared link'),
+      '#default_value' => (int) $settings->get('url.utm.enabled'),
+      ];
+      foreach (['source' => $this->t('UTM source ([platform] is the platform id)'), 'medium' => $this->t('UTM medium'), 'campaign' => $this->t('UTM campaign')] as $key => $title) {
+        $form['behaviour']['utm_' . $key] = [
+        '#type' => 'textfield',
+        '#title' => $title,
+        '#default_value' => $settings->get('url.utm.' . $key),
+        '#states' => ['visible' => [':input[name="utm_enabled"]' => ['checked' => TRUE]]],
+        ];
+      }
+
       $platform_options = [];
       foreach ($this->getPlatforms() as $platform) {
         $platform_options[$platform->platform_id] = $platform->name;
@@ -444,6 +499,19 @@ class WebshareConfigForm extends ConfigFormBase
     } catch (\Exception $e) {
         return [];
     }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function validateForm(array &$form, FormStateInterface $form_state)
+  {
+      $via = ltrim(trim((string) $form_state->getValue('x_via')), '@');
+    if ($via !== '' && !preg_match('/^[A-Za-z0-9_]{1,15}$/', $via)) {
+        $form_state->setErrorByName('x_via', $this->t('The X account takes letters, numbers and underscores, up to 15.'));
+    }
+      $form_state->setValue('x_via', $via);
+      parent::validateForm($form, $form_state);
   }
 
   /**
@@ -495,6 +563,24 @@ class WebshareConfigForm extends ConfigFormBase
       if (isset($form_values[$field])) {
           $config->set('appearance.' . $key, $form_values[$field]);
       }
+    }
+    $behaviour = [
+      'behaviour_open' => 'behaviour.open',
+      'text_title' => 'text.title',
+      'text_summary' => 'text.summary',
+      'x_hashtags' => 'x.hashtags',
+      'x_via' => 'x.via',
+      'utm_source' => 'url.utm.source',
+      'utm_medium' => 'url.utm.medium',
+      'utm_campaign' => 'url.utm.campaign',
+    ];
+    foreach ($behaviour as $field => $key) {
+      if (isset($form_values[$field])) {
+          $config->set('appearance.' . $key, trim((string) $form_values[$field]));
+      }
+    }
+    if (isset($form_values['utm_enabled'])) {
+        $config->set('appearance.url.utm.enabled', (bool) $form_values['utm_enabled']);
     }
     if (isset($form_values['layout_offset']) && $form_values['layout_offset'] !== '') {
         $config->set('appearance.floating.offset', max(0, min(100, (int) $form_values['layout_offset'])));

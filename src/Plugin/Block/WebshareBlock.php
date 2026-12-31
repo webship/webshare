@@ -151,6 +151,7 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
         return $this->shareService->build($entity->toUrl()->setAbsolute()->toString(), $entity->getEntityTypeId() . $entity->id(), (string) $entity->label(), [
             'placement' => $this->configuration['placement'] ?? 'floating',
             'appearance' => (array) ($this->configuration['appearance'] ?? []),
+            'entity' => $entity,
         ]);
     }
       $url = Url::fromRoute('<current>');
@@ -159,6 +160,7 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
       return $this->shareService->build($url->setAbsolute()->toString(), $id, $this->getShareTitle(), [
           'placement' => $this->configuration['placement'] ?? 'floating',
           'appearance' => (array) ($this->configuration['appearance'] ?? []),
+          'entity' => $this->getRouteEntity(),
       ]);
   }
 
@@ -195,14 +197,26 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
    */
   protected function getShareTitle()
   {
+      $entity = $this->getRouteEntity();
+      return $entity ? (string) $entity->label() : '';
+  }
+
+  /**
+   * The entity of the current route, if there is one.
+   *
+   * @return \Drupal\Core\Entity\EntityInterface|null
+   *   The entity, or NULL.
+   */
+  protected function getRouteEntity()
+  {
     if (!$this->routeMatch) {
-        return '';
+        return null;
     }
     foreach ($this->routeMatch->getParameters() as $parameter) {
       if ($parameter instanceof EntityInterface) {
-          return (string) $parameter->label();
+          return $parameter;
       }
     }
-      return '';
+      return null;
   }
 }

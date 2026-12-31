@@ -125,6 +125,7 @@ class WebshareField extends FieldPluginBase
       return $this->shareService->build($url, $id, $node->label(), [
           'placement' => $this->options['placement'] ?? 'inline',
           'appearance' => (array) ($this->options['appearance'] ?? []),
+          'entity' => $node,
       ]);
   }
 }

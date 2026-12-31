@@ -19,6 +19,8 @@ function webshare_theme($existing, $type, $theme, $path) {
     'share_title' => '',
     'content' => NULL,
     'platform' => NULL,
+    'share_href' => NULL,
+    'open' => 'new_tab',
   ];
 
   $variables = [
@@ -157,7 +159,7 @@ function webshare_entity_view(array &$build, EntityInterface $entity, EntityView
       $entity->toUrl()->setAbsolute()->toString(),
       $entity->getEntityTypeId() . $entity->id(),
       (string) $entity->label(),
-      ['appearance' => $appearance] + (isset($appearance['layout']) ? ['placement' => $appearance['layout']] : []),
+      ['appearance' => $appearance, 'entity' => $entity] + (isset($appearance['layout']) ? ['placement' => $appearance['layout']] : []),
   );
 }
 
@@ -264,7 +266,7 @@ function webshare_node_view(array &$build, EntityInterface $node, EntityViewDisp
       if (isset($enabled_types[$node->bundle()]) && $enabled_types[$node->bundle()] === $node->bundle() && $display->getComponent('webshare')) {
         if (isset($enabled_view_modes[$view_mode]) && $enabled_view_modes[$view_mode]) {
           if (!$per_entity || in_array($node->id(), $enabled_nodes)) {
-            $build['webshare'] = $share_service->build($url, $id, $node->label());
+            $build['webshare'] = $share_service->build($url, $id, $node->label(), ['entity' => $node]);
           }
         }
       }
@@ -274,7 +276,7 @@ function webshare_node_view(array &$build, EntityInterface $node, EntityViewDisp
       if (isset($enabled_types[$node->bundle()]) && $enabled_types[$node->bundle()] === $node->bundle() && $display->getComponent('links')) {
         if (isset($enabled_view_modes[$view_mode]) && $enabled_view_modes[$view_mode]) {
           if (!$per_entity || in_array($node->id(), $enabled_nodes)) {
-            $content = $share_service->build($url, $id, $node->label(), ['placement' => 'inline']);
+            $content = $share_service->build($url, $id, $node->label(), ['placement' => 'inline', 'entity' => $node]);
             $links['webshare'] = [
               'title' => $content,
             ];

@@ -12,6 +12,8 @@
  *  - share_title: The title of the page to be shared.
  *  - content: The button's image or other content to appear on the page.
  *  - platform: Platform object with configuration data.
+ *  - share_href: The share link, built and encoded by the module.
+ *  - open: new_tab, popup or same_tab.
  */
 #}
 {% if platform %}
@@ -22,17 +24,22 @@
       <span class="webshare__label">{{ label }}</span>
     </button>
   {% else %}
-    {% set sharing_url = platform.url_template|replace({'[url]': url|url_encode, '[title]': share_title|default('')|url_encode}) %}
+    {% set sharing_url = share_href ?: platform.url_template|replace({'[url]': url|url_encode, '[title]': share_title|default('')|url_encode}) %}
     {% if platform.url_template starts with 'mailto:' %}
       <a href="{{ sharing_url }}" class="webshare__button" title="{{ label }}">
         <span class="webshare__icon" aria-hidden="true">{{ content }}</span>
         <span class="webshare__label">{{ label }}</span>
       </a>
-    {% else %}
-      <a href="{{ sharing_url }}" class="webshare__button" target="_blank" rel="noopener noreferrer" title="{{ label }}">
+    {% elseif open == 'same_tab' %}
+      <a href="{{ sharing_url }}" class="webshare__button" title="{{ label }}">
         <span class="webshare__icon" aria-hidden="true">{{ content }}</span>
         <span class="webshare__label">{{ label }}</span>
-        <span class="visually-hidden">{{ '(opens in a new tab)'|t }}</span>
+      </a>
+    {% else %}
+      <a href="{{ sharing_url }}" class="webshare__button" target="_blank" rel="noopener noreferrer"{{ open == 'popup' ? ' data-webshare-popup' }} title="{{ label }}">
+        <span class="webshare__icon" aria-hidden="true">{{ content }}</span>
+        <span class="webshare__label">{{ label }}</span>
+        <span class="visually-hidden">{{ open == 'popup' ? '(opens in a new window)'|t : '(opens in a new tab)'|t }}</span>
       </a>
     {% endif %}
   {% endif %}

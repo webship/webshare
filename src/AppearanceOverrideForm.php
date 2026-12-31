@@ -73,6 +73,11 @@ class AppearanceOverrideForm {
         'same' => $this->t('The same bar on the edge'),
         'hidden' => $this->t('Hidden'),
       ]],
+      'behaviour.open' => [$this->t('Share links open'), [
+        'new_tab' => $this->t('In a new tab'),
+        'popup' => $this->t('In a small window'),
+        'same_tab' => $this->t('In the same tab'),
+      ]],
       'list.direction' => [$this->t('Plain list direction'), [
         'row' => $this->t('Row'),
         'column' => $this->t('Column'),

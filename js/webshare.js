@@ -109,6 +109,9 @@
     if (title) {
       data.title = title;
     }
+    if (bar.dataset.webshareText) {
+      data.text = bar.dataset.webshareText;
+    }
     try {
       await navigator.share(data);
     } catch (e) {
@@ -169,6 +172,26 @@
     });
   }
 
+  /**
+   * Opens a share link in a small window, when the browser allows it.
+   *
+   * @param {HTMLAnchorElement} link
+   *   The share link.
+   */
+  function bindPopup(link) {
+    link.addEventListener('click', (event) => {
+      const popup = window.open(
+        link.href,
+        'webshare',
+        'popup,width=600,height=540',
+      );
+      if (popup) {
+        popup.opener = null;
+        event.preventDefault();
+      }
+    });
+  }
+
   Drupal.behaviors.webshare = {
     attach(context) {
       once('webshare', '.webshare-block', context).forEach((bar) => {
@@ -191,6 +214,10 @@
         bar
           .querySelectorAll('.webshare-copy-url')
           .forEach((button) => bindCopy(bar, button, url));
+
+        // Links set to open in a small window; when the browser blocks it,
+        // the link opens as usual.
+        bar.querySelectorAll('a[data-webshare-popup]').forEach(bindPopup);
 
         // The More button shows the platforms behind it.
         const more = bar.querySelector('.webshare__more');
