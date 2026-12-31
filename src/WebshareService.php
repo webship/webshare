@@ -72,7 +72,7 @@ class WebshareService implements WebshareServiceInterface {
     $config = $this->configFactory->get('webshare.settings');
     // Every value through WebshareSettings: settings saved by 1.0 and the
     // new appearance give the same output.
-    $settings = WebshareSettings::fromConfig($config);
+    $settings = WebshareSettings::fromConfig($config)->withOverride((array) ($options['appearance'] ?? []));
     $labels = $settings->get('display') === 'label';
     $module_path = $this->moduleExtensionList->getPath('webshare');
     $build = ['#theme' => 'webshare'];

@@ -161,6 +161,24 @@ final class WebshareSettings {
   }
 
   /**
+   * The settings with a placement's override on top.
+   *
+   * @param array $override
+   *   The override of a block, a Views field or a display. Missing, NULL and
+   *   empty values inherit the global value.
+   *
+   * @return static
+   *   The settings for that placement.
+   */
+  public function withOverride(array $override): static {
+    $override = AppearanceOverrideForm::flatten($override);
+    if (!$override) {
+      return $this;
+    }
+    return new static(static::merge($this->appearance, $override), $this->assets, $this->legacy);
+  }
+
+  /**
    * Gets a value of the appearance.
    *
    * @param string $key

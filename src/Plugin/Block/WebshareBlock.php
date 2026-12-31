@@ -2,15 +2,19 @@
 
 namespace Drupal\webshare\Plugin\Block;
 
+use Drupal\Core\Block\Attribute\Block;
 use Drupal\Core\Block\BlockBase;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Routing\RouteMatchInterface;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\path_alias\AliasManagerInterface;
+use Drupal\webshare\AppearanceOverrideForm;
 use Drupal\webshare\WebshareServiceInterface;
+use Drupal\webshare\WebshareSettings;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -21,6 +25,10 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *   admin_label = @Translation("Webshare Block"),
  * )
  */
+#[Block(
+    id: 'webshare_block',
+    admin_label: new TranslatableMarkup('Webshare Block'),
+)]
 class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
 {
 
@@ -89,7 +97,7 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
    */
   public function defaultConfiguration()
   {
-      return ['placement' => 'floating'] + parent::defaultConfiguration();
+      return ['placement' => 'floating', 'appearance' => []] + parent::defaultConfiguration();
   }
 
   /**
@@ -109,6 +117,8 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
           ],
           '#default_value' => $this->configuration['placement'] ?? 'floating',
       ];
+      $site = WebshareSettings::fromConfig(\Drupal::config('webshare.settings'));
+      $form['appearance'] = (new AppearanceOverrideForm())->build($site, (array) ($this->configuration['appearance'] ?? []));
       return $form;
   }
 
@@ -118,6 +128,7 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
   public function blockSubmit($form, FormStateInterface $form_state)
   {
       $this->configuration['placement'] = $form_state->getValue('placement');
+      $this->configuration['appearance'] = (new AppearanceOverrideForm())->extract((array) $form_state->getValue('appearance'));
   }
 
   /**
@@ -130,6 +141,7 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
 
       return $this->shareService->build($url->setAbsolute()->toString(), $id, $this->getShareTitle(), [
           'placement' => $this->configuration['placement'] ?? 'floating',
+          'appearance' => (array) ($this->configuration['appearance'] ?? []),
       ]);
   }
 

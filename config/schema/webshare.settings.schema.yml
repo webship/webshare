@@ -141,6 +141,20 @@ block.settings.webshare_block:
     placement:
       type: string
       label: 'Placement'
+    appearance:
+      type: webshare.appearance
+      label: 'Appearance override'
+
+views.field.webshare_field:
+  type: views_field
+  label: 'Webshare'
+  mapping:
+    placement:
+      type: string
+      label: 'Display'
+    appearance:
+      type: webshare.appearance
+      label: 'Appearance override'
 
 webshare.appearance:
   type: mapping

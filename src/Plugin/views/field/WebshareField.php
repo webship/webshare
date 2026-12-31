@@ -2,7 +2,11 @@
 
 namespace Drupal\webshare\Plugin\views\field;
 
+use Drupal\Core\Form\FormStateInterface;
+use Drupal\webshare\AppearanceOverrideForm;
 use Drupal\webshare\WebshareServiceInterface;
+use Drupal\webshare\WebshareSettings;
+use Drupal\views\Attribute\ViewsField;
 use Drupal\views\Plugin\views\field\FieldPluginBase;
 use Drupal\views\ResultRow;
 use Symfony\Component\DependencyInjection\ContainerInterface;
@@ -14,6 +18,7 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
  *
  * @ViewsField("webshare_field")
  */
+#[ViewsField('webshare_field')]
 class WebshareField extends FieldPluginBase
 {
 
@@ -58,6 +63,47 @@ class WebshareField extends FieldPluginBase
   /**
    * {@inheritdoc}
    */
+  protected function defineOptions()
+  {
+      $options = parent::defineOptions();
+      $options['placement'] = ['default' => 'inline'];
+      $options['appearance'] = ['default' => []];
+      return $options;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function buildOptionsForm(&$form, FormStateInterface $form_state)
+  {
+      $form['placement'] = [
+          '#type' => 'select',
+          '#title' => $this->t('Display'),
+          '#options' => [
+              'inline' => $this->t('Row of buttons'),
+              'list' => $this->t('Plain list'),
+              'button' => $this->t('Share button with a menu'),
+          ],
+          '#default_value' => $this->options['placement'] ?? 'inline',
+      ];
+      $site = WebshareSettings::fromConfig(\Drupal::config('webshare.settings'));
+      $form['appearance'] = (new AppearanceOverrideForm())->build($site, (array) ($this->options['appearance'] ?? []));
+      parent::buildOptionsForm($form, $form_state);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function submitOptionsForm(&$form, FormStateInterface $form_state)
+  {
+      $appearance = (array) $form_state->getValue(['options', 'appearance']);
+      $form_state->setValue(['options', 'appearance'], (new AppearanceOverrideForm())->extract($appearance));
+      parent::submitOptionsForm($form, $form_state);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
   public function query()
   {
       $this->ensureMyTable();
@@ -76,6 +122,9 @@ class WebshareField extends FieldPluginBase
       $url = $node->toUrl()->setAbsolute()->toString();
       $id = $node->getEntityTypeId() . $node->id();
 
-      return $this->shareService->build($url, $id, $node->label(), ['placement' => 'inline']);
+      return $this->shareService->build($url, $id, $node->label(), [
+          'placement' => $this->options['placement'] ?? 'inline',
+          'appearance' => (array) ($this->options['appearance'] ?? []),
+      ]);
   }
 }
