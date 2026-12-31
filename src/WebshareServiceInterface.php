@@ -21,8 +21,9 @@ interface WebshareServiceInterface
    * @param array $options
    *   (optional) Display options:
    *   - placement: 'floating' (default), a bar on the edge of the window on
-   *     wide screens and at the bottom of the screen on phones; or 'inline',
-   *     a row of buttons where the element is placed.
+   *     wide screens and at the bottom of the screen on phones; 'button', a
+   *     Share button that opens a menu of the links; or 'inline', a row of
+   *     buttons where the element is placed.
    *
    * @return array
    *   Renderable build array.

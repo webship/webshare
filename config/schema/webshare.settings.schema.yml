@@ -28,6 +28,16 @@ webshare.settings:
       type: string
     native_share:
       type: integer
+    more_platforms:
+      type: sequence
+      label: 'Platforms behind the More button'
+      sequence:
+        type: string
+    mobile_platforms:
+      type: sequence
+      label: 'Platforms next to the Share button on phones'
+      sequence:
+        type: string
     per_entity:
       type: integer
     content_types:

@@ -1,8 +1,14 @@
 /**
  * @file
- * Webshare: copy-link button and the native "Share…" button.
+ * Webshare: copy link, More button, Share button menu and the native share.
+ *
+ * Feature detection only, never the user agent. When the browser can share
+ * the URL (navigator.canShare), the bar gets webshare--can-share: on phones it
+ * shows the Share button first with the few platforms of mobile_platforms.
  */
 ((Drupal, once) => {
+  const narrow = window.matchMedia('(max-width: 991.98px)');
+
   /**
    * Copies text to the clipboard.
    *
@@ -39,66 +45,187 @@
   }
 
   /**
-   * Tells sighted and screen reader users the link was copied.
+   * Shows and announces a short message.
    *
+   * @param {HTMLElement} bar
+   *   The share bar.
+   * @param {string} message
+   *   The message.
+   */
+  function announce(bar, message) {
+    const status = bar.querySelector('[data-webshare-status]');
+    if (!status) {
+      return;
+    }
+    status.textContent = message;
+    clearTimeout(status.webshareTimer);
+    status.webshareTimer = setTimeout(() => {
+      status.textContent = '';
+    }, 2500);
+  }
+
+  /**
+   * Whether the browser can share this URL with the native share sheet.
+   *
+   * @param {string} url
+   *   The URL.
+   *
+   * @return {boolean}
+   *   TRUE when navigator.share can take it.
+   */
+  function canShare(url) {
+    try {
+      return (
+        typeof navigator.share === 'function' &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ url })
+      );
+    } catch (e) {
+      return false;
+    }
+  }
+
+  /**
+   * Opens the native share sheet. Closing it is not an error.
+   *
+   * @param {HTMLElement} bar
+   *   The share bar.
+   */
+  async function nativeShare(bar) {
+    const data = { url: bar.dataset.webshareUrl || window.location.href };
+    const title = bar.dataset.webshareTitle || document.title;
+    if (title) {
+      data.title = title;
+    }
+    try {
+      await navigator.share(data);
+    } catch (e) {
+      // AbortError: the visitor closed the share sheet.
+    }
+  }
+
+  /**
+   * Opens or closes the menu of a Share button.
+   *
+   * @param {HTMLElement} bar
+   *   The share bar.
+   * @param {boolean} open
+   *   Whether to open it.
+   * @param {boolean} focusToggle
+   *   Whether to move the focus back to the Share button.
+   */
+  function setMenu(bar, open, focusToggle) {
+    const toggle = bar.querySelector('.webshare__toggle');
+    const panel = bar.querySelector('.webshare__panel');
+    toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    panel.hidden = !open;
+    bar.classList.remove('webshare--up');
+    if (open) {
+      // Open upwards when the menu does not fit below the button.
+      const room = toggle.getBoundingClientRect();
+      const { height } = panel.getBoundingClientRect();
+      if (room.bottom + height > window.innerHeight && room.top > height) {
+        bar.classList.add('webshare--up');
+      }
+      const first = panel.querySelector(
+        '.webshare__item:not([hidden]) .webshare__button',
+      );
+      if (first) {
+        first.focus();
+      }
+    } else if (focusToggle) {
+      toggle.focus();
+    }
+  }
+
+  /**
+   * Copies the link when the copy button is pressed.
+   *
+   * @param {HTMLElement} bar
+   *   The share bar.
    * @param {HTMLElement} button
    *   The copy button.
+   * @param {string} url
+   *   The URL of the page.
    */
-  function announceCopied(button) {
-    const bar = button.closest('.webshare-block');
-    const status = bar ? bar.querySelector('[data-webshare-status]') : null;
-    if (status) {
-      status.textContent = Drupal.t('Link copied');
-    }
-    button.classList.add('webshare--copied');
-    button.addEventListener(
-      'blur',
-      () => {
-        button.classList.remove('webshare--copied');
-        if (status) {
-          status.textContent = '';
-        }
-      },
-      { once: true },
-    );
+  function bindCopy(bar, button, url) {
+    button.addEventListener('click', async (event) => {
+      event.preventDefault();
+      if (await copyText(button.dataset.clipboard || url)) {
+        announce(bar, Drupal.t('Copied'));
+      }
+    });
   }
 
   Drupal.behaviors.webshare = {
     attach(context) {
-      once('webshare-copy-url', '.webshare-copy-url', context).forEach(
-        (button) => {
-          button.addEventListener('click', async (event) => {
-            event.preventDefault();
-            const url = button.dataset.clipboard || window.location.href;
-            if (await copyText(url)) {
-              announceCopied(button);
+      once('webshare', '.webshare-block', context).forEach((bar) => {
+        bar.classList.add('webshare--js');
+        const url = bar.dataset.webshareUrl || window.location.href;
+        const sharing = canShare(url);
+
+        if (sharing) {
+          bar.classList.add('webshare--can-share');
+          const native = bar.querySelector('.webshare-native');
+          if (native) {
+            native.hidden = false;
+            native
+              .querySelector('button')
+              .addEventListener('click', () => nativeShare(bar));
+          }
+        }
+
+        bar
+          .querySelectorAll('.webshare-copy-url')
+          .forEach((button) => bindCopy(bar, button, url));
+
+        // The More button shows the platforms behind it.
+        const more = bar.querySelector('.webshare__more');
+        const moreList = bar.querySelector('.webshare__list--more');
+        if (more && moreList) {
+          more.closest('.webshare__item').hidden = false;
+          moreList.hidden = true;
+          more.addEventListener('click', () => {
+            const open = more.getAttribute('aria-expanded') !== 'true';
+            more.setAttribute('aria-expanded', open ? 'true' : 'false');
+            moreList.hidden = !open;
+            bar.classList.toggle('webshare--more-open', open);
+          });
+        }
+
+        // The Share button opens the share sheet on phones that can share,
+        // otherwise its menu.
+        const toggle = bar.querySelector('.webshare__toggle');
+        if (toggle) {
+          setMenu(bar, false, false);
+          toggle.addEventListener('click', () => {
+            if (sharing && narrow.matches) {
+              nativeShare(bar);
+              return;
+            }
+            setMenu(
+              bar,
+              toggle.getAttribute('aria-expanded') !== 'true',
+              false,
+            );
+          });
+          bar.addEventListener('keydown', (event) => {
+            if (
+              event.key === 'Escape' &&
+              toggle.getAttribute('aria-expanded') === 'true'
+            ) {
+              setMenu(bar, false, true);
             }
           });
-        },
-      );
-
-      // The native share button shows only where the browser can share.
-      if (typeof navigator.share !== 'function') {
-        return;
-      }
-      once('webshare-native', '.webshare-native', context).forEach((item) => {
-        const bar = item.closest('.webshare-block');
-        const button = item.querySelector('button');
-        item.hidden = false;
-        button.addEventListener('click', async () => {
-          const data = {
-            url: (bar && bar.dataset.webshareUrl) || window.location.href,
-          };
-          const title = (bar && bar.dataset.webshareTitle) || document.title;
-          if (title) {
-            data.title = title;
-          }
-          try {
-            await navigator.share(data);
-          } catch (e) {
-            // Closing the share sheet is not an error.
-          }
-        });
+          document.addEventListener('click', (event) => {
+            if (
+              !bar.contains(event.target) &&
+              toggle.getAttribute('aria-expanded') === 'true'
+            ) {
+              setMenu(bar, false, false);
+            }
+          });
+        }
       });
     },
   };

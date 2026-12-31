@@ -108,36 +108,47 @@ function webshare_install()
 }
 
 /**
- * Helper function to migrate default platforms to database.
+ * Adds the platforms the module ships to the webshare_platforms table.
+ *
+ * Each gets the weight of its place in WebshareService::defaultPlatforms().
+ * Platforms already in the table keep their weight and enabled flag, so an
+ * admin's order and choices stay.
+ *
+ * @return string[]
+ *   The names of the platforms added.
  */
 function _webshare_migrate_default_platforms() {
-  $buttons = \Drupal::config('webshare.settings')->get('buttons');
-  if (empty($buttons)) {
-    return;
-  }
-
   $database = Database::getConnection();
-  $default_templates = WebshareService::defaultUrlTemplates();
+  $existing = $database->select('webshare_platforms', 'wp')
+    ->fields('wp', ['platform_id'])
+    ->execute()
+    ->fetchCol();
   $now = \Drupal::time()->getRequestTime();
-  foreach ($buttons as $platform_id => $button) {
-    if ($platform_id === 'facebook_like') {
+
+  $added = [];
+  $weight = 0;
+  foreach (WebshareService::defaultPlatforms() as $platform_id => $platform) {
+    $weight++;
+    if (in_array($platform_id, $existing, TRUE)) {
       continue;
     }
     $database->insert('webshare_platforms')
       ->fields([
         'platform_id' => $platform_id,
-        'name' => $button['name'],
-        'title' => $button['title'] ?? $button['name'],
-        'enabled' => $button['enabled'] ?? 1,
-        'image' => $button['image'],
-        'weight' => $button['weight'] ?? 0,
-        'url_template' => $default_templates[$platform_id] ?? '',
+        'name' => $platform['name'],
+        'title' => $platform['title'],
+        'enabled' => $platform['enabled'],
+        'image' => $platform['image'],
+        'weight' => $weight,
+        'url_template' => $platform['url_template'],
         'is_custom' => 0,
         'created' => $now,
         'updated' => $now,
       ])
       ->execute();
+    $added[] = $platform['name'];
   }
+  return $added;
 }
 
 /**
@@ -152,4 +163,49 @@ function webshare_update_8001()
       $schema_handler->createTable('webshare_platforms', $schema['webshare_platforms']);
       _webshare_migrate_default_platforms();
   }
+}
+
+/**
+ * Add Bluesky, Reddit, Hacker News, Mastodon, Email, Telegram and Threads.
+ *
+ * Also moves X and WhatsApp to their current share links, and sets which
+ * platforms sit behind the More button and which stay on phones.
+ */
+function webshare_update_8002() {
+  $config = \Drupal::configFactory()->getEditable('webshare.settings');
+  $defaults = [
+    'more_platforms' => ['facebook_share', 'whatsapp', 'telegram', 'threads'],
+    'mobile_platforms' => ['linkedin', 'x', 'copy'],
+  ];
+  foreach ($defaults as $key => $value) {
+    if ($config->get($key) === NULL) {
+      $config->set($key, $value);
+    }
+  }
+  $config->save();
+
+  $database = Database::getConnection();
+  if (!$database->schema()->tableExists('webshare_platforms')) {
+    return t('No webshare_platforms table; nothing to add.');
+  }
+
+  $old_templates = [
+    'x' => 'https://twitter.com/intent/tweet?url=[url]&text=[title]',
+    'whatsapp' => 'https://api.whatsapp.com/send?text=[title]%20[url]',
+  ];
+  $platforms = WebshareService::defaultPlatforms();
+  foreach ($old_templates as $platform_id => $old_template) {
+    $database->update('webshare_platforms')
+      ->fields(['url_template' => $platforms[$platform_id]['url_template']])
+      ->condition('platform_id', $platform_id)
+      ->condition('url_template', $old_template)
+      ->condition('is_custom', 0)
+      ->execute();
+  }
+
+  $added = _webshare_migrate_default_platforms();
+  if (!$added) {
+    return t('All share platforms already present.');
+  }
+  return t('Added share platforms: @list.', ['@list' => implode(', ', $added)]);
 }

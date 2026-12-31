@@ -99,10 +99,11 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
   {
       $form['placement'] = [
           '#type' => 'radios',
-          '#title' => $this->t('Placement'),
+          '#title' => $this->t('Display'),
           '#options' => [
-              'floating' => $this->t('Floating: on the edge of the window on wide screens, at the bottom of the screen on phones'),
-              'inline' => $this->t('Inline: a row of buttons where the block is placed'),
+              'floating' => $this->t('Floating bar: on the edge of the window on wide screens, at the bottom of the screen on phones'),
+              'button' => $this->t('Share button: opens a menu of the links, or the device share sheet on phones'),
+              'inline' => $this->t('Row of buttons where the block is placed'),
           ],
           '#default_value' => $this->configuration['placement'] ?? 'floating',
       ];

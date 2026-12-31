@@ -3,8 +3,9 @@
  * @file
  * Generic template for social media sharing platforms.
  *
- * Each button has a text name for screen readers; the icon is decorative.
- * A platform without a URL template is the copy-link button.
+ * Each button has a text name; the bar and the row hide it visually and keep
+ * it for screen readers, the Share button menu shows it. The icon is
+ * decorative. A platform without a URL template is the copy-link button.
  *
  * Available variables:
  *  - url: The url of the page to be shared.
@@ -18,19 +19,20 @@
   {% if platform.url_template is empty %}
     <button type="button" class="webshare__button webshare-copy-url" data-url="{{ url }}" data-clipboard="{{ url }}" title="{{ label }}">
       <span class="webshare__icon" aria-hidden="true">{{ content }}</span>
-      <span class="visually-hidden">{{ label }}</span>
+      <span class="webshare__label">{{ label }}</span>
     </button>
   {% else %}
     {% set sharing_url = platform.url_template|replace({'[url]': url|url_encode, '[title]': share_title|default('')|url_encode}) %}
     {% if platform.url_template starts with 'mailto:' %}
       <a href="{{ sharing_url }}" class="webshare__button" title="{{ label }}">
         <span class="webshare__icon" aria-hidden="true">{{ content }}</span>
-        <span class="visually-hidden">{{ label }}</span>
+        <span class="webshare__label">{{ label }}</span>
       </a>
     {% else %}
       <a href="{{ sharing_url }}" class="webshare__button" target="_blank" rel="noopener noreferrer" title="{{ label }}">
         <span class="webshare__icon" aria-hidden="true">{{ content }}</span>
-        <span class="visually-hidden">{{ label }} {{ '(opens in a new tab)'|t }}</span>
+        <span class="webshare__label">{{ label }}</span>
+        <span class="visually-hidden">{{ '(opens in a new tab)'|t }}</span>
       </a>
     {% endif %}
   {% endif %}

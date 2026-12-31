@@ -5,37 +5,70 @@
  *
  * Available variables:
  *  - attributes: HTML attributes for the wrapper, including the classes
- *    webshare-block, webshare--floating and webshare--start or webshare--end.
+ *    webshare-block, webshare--floating, webshare--button or webshare--inline,
+ *    and webshare--start or webshare--end.
  *  - title: The title of the module.
  *  - share_icon: Universal share icon.
  *    - id: Unique id.
  *    - src: Path to the share icon.
  *    - alt: Alt text of the image.
  *  - webshare_links_id: Unique id.
- *  - buttons: The social buttons to be rendered.
+ *  - buttons: The share buttons of the main row.
+ *  - more_buttons: The share buttons behind the More button.
+ *  - mobile_keys: The platforms that stay next to the Share button on phones
+ *    that can share.
+ *  - placement: floating, button or inline.
  *  - native_share: Whether to offer the device share sheet (Web Share API).
- *    The button stays hidden in browsers without navigator.share.
+ *    The Share button stays hidden in browsers that cannot share the URL.
  *  - share_url: The URL being shared.
  *  - share_title: The title of the page being shared.
+ *
+ * The More button and the menu need the module JavaScript; without it every
+ * link shows.
  */
 #}
 {% set heading_id = webshare_links_id ~ '-title' %}
+{% set panel_id = webshare_links_id ~ '-panel' %}
+{% set more_id = webshare_links_id ~ '-more' %}
 <nav{{ attributes.setAttribute('data-webshare-url', share_url).setAttribute('data-webshare-title', share_title) }}>
   {% if title %}
     <h2 id="{{ heading_id }}" class="webshare__title block-title">{{ title }}</h2>
   {% endif %}
-  <ul id="{{ webshare_links_id }}" class="webshare__list webshare-links {{ is_active }}">
-    {% if native_share and share_icon %}
-      <li class="webshare__item webshare-link webshare-native" hidden>
-        <button type="button" class="webshare__button webshare__native">
-          <img src="{{ share_icon.src }}" alt="" width="24" height="24">
-          <span class="visually-hidden">{{ 'Share…'|t }}</span>
-        </button>
-      </li>
+  {% if placement == 'button' %}
+    <button type="button" class="webshare__toggle" aria-expanded="false" aria-controls="{{ panel_id }}">
+      <img src="{{ share_icon.src }}" alt="" width="20" height="20">
+      <span class="webshare__toggle-label">{{ 'Share'|t }}</span>
+    </button>
+  {% endif %}
+  <div id="{{ panel_id }}" class="webshare__panel">
+    <ul id="{{ webshare_links_id }}" class="webshare__list webshare-links {{ is_active }}">
+      {% if native_share and share_icon %}
+        <li class="webshare__item webshare-link webshare-native webshare__item--mobile" hidden>
+          <button type="button" class="webshare__button webshare__native">
+            <img src="{{ share_icon.src }}" alt="" width="24" height="24">
+            <span class="webshare__label">{{ 'Share'|t }}</span>
+          </button>
+        </li>
+      {% endif %}
+      {% for key, button in buttons %}
+        <li class="webshare__item webshare-link {{ key|clean_class }}{{ key in mobile_keys ? ' webshare__item--mobile' }}">{{ button }}</li>
+      {% endfor %}
+      {% if more_buttons %}
+        <li class="webshare__item webshare__item--toggle" hidden>
+          <button type="button" class="webshare__button webshare__more" aria-expanded="false" aria-controls="{{ more_id }}">
+            <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>
+            <span class="webshare__label">{{ 'More'|t }}</span>
+          </button>
+        </li>
+      {% endif %}
+    </ul>
+    {% if more_buttons %}
+      <ul id="{{ more_id }}" class="webshare__list webshare__list--more">
+        {% for key, button in more_buttons %}
+          <li class="webshare__item webshare-link webshare__item--more {{ key|clean_class }}{{ key in mobile_keys ? ' webshare__item--mobile' }}">{{ button }}</li>
+        {% endfor %}
+      </ul>
     {% endif %}
-    {% for key, button in buttons %}
-      <li class="webshare__item webshare-link {{ key|clean_class }}">{{ button }}</li>
-    {% endfor %}
-  </ul>
-  <span class="visually-hidden" role="status" aria-live="polite" data-webshare-status></span>
+  </div>
+  <span class="webshare__status" role="status" aria-live="polite" data-webshare-status></span>
 </nav>

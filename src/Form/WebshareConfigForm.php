@@ -299,6 +299,25 @@ class WebshareConfigForm extends ConfigFormBase
       '#default_value' => $config->get('native_share') ?? 1,
       ];
 
+      $platform_options = [];
+      foreach ($this->getPlatforms() as $platform) {
+        $platform_options[$platform->platform_id] = $platform->name;
+      }
+      $form['general']['more_platforms'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Behind the More button'),
+      '#options' => $platform_options,
+      '#description' => $this->t('These platforms show after the visitor presses More.'),
+      '#default_value' => $config->get('more_platforms') ?? [],
+      ];
+      $form['general']['mobile_platforms'] = [
+      '#type' => 'checkboxes',
+      '#title' => $this->t('Next to the Share button on phones'),
+      '#options' => $platform_options,
+      '#description' => $this->t('On phones that can share, the bar shows the Share button first and only these platforms.'),
+      '#default_value' => $config->get('mobile_platforms') ?? [],
+      ];
+
       return parent::buildForm($form, $form_state);
   }
 
@@ -349,6 +368,8 @@ class WebshareConfigForm extends ConfigFormBase
       ->set('include_js', $form_values['libraries']['include_js'])
       ->set('alignment', $form_values['alignment'])
       ->set('native_share', (int) $form_values['native_share'])
+      ->set('more_platforms', array_values(array_filter($form_values['more_platforms'] ?? [])))
+      ->set('mobile_platforms', array_values(array_filter($form_values['mobile_platforms'] ?? [])))
       ->save();
 
       $this->renderCache->deleteAll();
