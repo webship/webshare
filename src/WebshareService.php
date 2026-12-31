@@ -69,6 +69,10 @@ class WebshareService implements WebshareServiceInterface {
   public function build($url, $id, $title = '', array $options = []) {
     global $base_url;
     $config = $this->configFactory->get('webshare.settings');
+    // Every value through WebshareSettings: settings saved by 1.0 and the
+    // new appearance give the same output.
+    $settings = WebshareSettings::fromConfig($config);
+    $labels = $settings->get('display') === 'label';
     $module_path = $this->moduleExtensionList->getPath('webshare');
     $build = ['#theme' => 'webshare'];
     $buttons = [];
@@ -82,13 +86,13 @@ class WebshareService implements WebshareServiceInterface {
     if (!in_array($placement, ['floating', 'button', 'inline'], TRUE)) {
       $placement = 'floating';
     }
-    $side = $config->get('alignment') === 'right' ? 'end' : 'start';
+    $side = $settings->get('floating.edge') === 'end' ? 'end' : 'start';
     $build['#attributes']['class'] = [
       'webshare-block',
       'webshare--' . $placement,
       'webshare--' . $side,
       $side === 'end' ? 'webshare-right' : 'webshare-left',
-      'webshare--' . ($config->get('style') === 'custom' ? 'custom' : 'icons'),
+      'webshare--' . ($labels ? 'custom' : 'icons'),
     ];
     $build['#attributes']['aria-label'] = $this->t('Share this page');
 
@@ -141,7 +145,7 @@ class WebshareService implements WebshareServiceInterface {
         '#platform' => $platform,
       ];
 
-      if ($config->get('style') == 'webshare') {
+      if (!$labels) {
         $image_src = $platform->image;
         // If image path doesn't contain module path, prepend it
         if (!str_contains($image_src, $module_path) && !str_starts_with($image_src, 'http') && !str_starts_with($image_src, '/')) {
@@ -165,21 +169,21 @@ class WebshareService implements WebshareServiceInterface {
             'height' => 24,
           ],
         ];
-      } elseif ($config->get('style') == 'custom') {
+      } else {
         $buttons[$key]['#content'] = $this->t($platform->name);
       }
     }
     // Some platforms sit behind a More button.
-    $more_keys = $config->get('more_platforms') ?? [];
+    $more_keys = $settings->get('more.platforms') ?? [];
     $build['#buttons'] = array_diff_key($buttons, array_flip($more_keys));
     $build['#more_buttons'] = array_intersect_key($buttons, array_flip($more_keys));
-    $build['#mobile_keys'] = array_values($config->get('mobile_platforms') ?? []);
+    $build['#mobile_keys'] = array_values($settings->get('mobile.networks') ?? []);
     $build['#placement'] = $placement;
     // Unique on the page, also for two bars on one page or an empty id.
     $build['#webshare_links_id'] = Html::getUniqueId('webshare-links-' . $id);
 
-    if ($config->get('display_title')) {
-      $build['#title'] = $this->t($config->get('title'));
+    if ($settings->get('title.display')) {
+      $build['#title'] = $this->t($settings->get('title.text'));
     }
 
     $build['#share_icon'] = [
@@ -187,7 +191,7 @@ class WebshareService implements WebshareServiceInterface {
       'src' => $base_url . '/' . $module_path . '/img/' . ($config->get('share_icon.image') ?: 'share-icon.svg'),
       'alt' => $this->t($config->get('share_icon.alt') ?: 'Share icon'),
     ];
-    $build['#native_share'] = $config->get('native_share') ?? 1;
+    $build['#native_share'] = $settings->get('mobile.native_share');
     $build['#share_url'] = $url;
     $build['#share_title'] = (string) $title;
 
@@ -198,24 +202,13 @@ class WebshareService implements WebshareServiceInterface {
       'tags' => Cache::mergeTags($config->getCacheTags(), ['webshare_platforms']),
     ];
 
-    if ($config->get('style') == 'webshare') {
-      if ($config->get('collapsible')) {
-        $library = [
-          'webshare/webshare-styles',
-          'webshare/webshare-script',
-        ];
-      } else {
-        $library = [
-          'webshare/webshare-styles',
-          'webshare/webshare-script',
-        ];
-      }
-    } elseif ($config->get('style') == 'custom') {
-      if ($config->get('include_css')) {
-        $library = [
-          'webshare/webshare-styles',
-        ];
-      }
+    // Icons always load the Webshare CSS and JavaScript. Text buttons (the
+    // 1.0 Custom style) load them only when the settings say so.
+    if (!$labels || $settings->attaches('css')) {
+      $library[] = 'webshare/webshare-styles';
+    }
+    if (!$labels || $settings->attaches('js')) {
+      $library[] = 'webshare/webshare-script';
     }
 
     if (!empty($library)) {

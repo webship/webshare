@@ -55,5 +55,36 @@ class Webshare100UpdatePathTest extends WebshareUpdatePathTestBase {
     $this->drupalGet('webshare-test');
     $this->assertSession()->statusCodeEquals(200);
     $this->assertSession()->elementExists('css', '.views-row nav.webshare-block.webshare--inline');
+
+    // The settings moved to the appearance format.
+    $config = $this->config('webshare.settings');
+    $this->assertSame('start', $config->get('appearance.floating.edge'));
+    $this->assertTrue($config->get('appearance.title.display'));
+    $this->assertNull($config->get('style'));
+    $this->assertNull($config->get('alignment'));
+    $this->assertSame('weight', $this->config('core.entity_view_display.node.article.default')->get('third_party_settings.webshare.position'));
+
+    // A deploy that imports the old exported settings after the update: the
+    // page is the same and the status report says what to do.
+    $this->drupalGet($node->toUrl());
+    $after = $this->getSession()->getPage()->find('css', 'nav.webshare-block')->getOuterHtml();
+    $legacy = $this->config('webshare.settings')->getRawData();
+    unset($legacy['appearance'], $legacy['assets']);
+    $this->config('webshare.settings')->setData($legacy + [
+      'title' => 'Share',
+      'display_title' => 1,
+      'style' => 'webshare',
+      'include_css' => 'include_css',
+      'include_js' => 'include_js',
+      'alignment' => 'left',
+      'native_share' => 1,
+      'more_platforms' => ['facebook_share', 'whatsapp', 'telegram', 'threads'],
+      'mobile_platforms' => ['linkedin', 'x', 'copy'],
+    ])->save();
+    $this->drupalGet($node->toUrl());
+    $this->assertSame($after, $this->getSession()->getPage()->find('css', 'nav.webshare-block')->getOuterHtml());
+    $this->drupalLogin($this->rootUser);
+    $this->drupalGet('admin/reports/status');
+    $this->assertSession()->pageTextContains('The Webshare settings are still in the 1.0 format');
   }
 }

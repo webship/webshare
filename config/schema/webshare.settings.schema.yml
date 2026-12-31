@@ -1,6 +1,25 @@
 webshare.settings:
   type: config_object
+  label: 'Webshare settings'
   mapping:
+    appearance:
+      type: webshare.appearance
+      label: 'Appearance'
+    assets:
+      type: mapping
+      label: 'Assets'
+      mapping:
+        css:
+          type: boolean
+          label: 'Attach the Webshare CSS'
+        js:
+          type: boolean
+          label: 'Attach the Webshare JavaScript'
+    entity_types:
+      type: sequence
+      label: 'Entity types'
+      sequence:
+        type: string
     buttons:
       type: sequence
       label: 'Legacy platform list, used only when the webshare_platforms table is empty'
@@ -23,8 +42,10 @@ webshare.settings:
     collapsible:
       type: integer
       label: 'Unused'
+    # 1.0 keys: still defined so that re-imported 1.0 config validates.
+    # webshare_post_update_1_1_appearance() moves them to appearance.
     title:
-      type: string
+      type: label
     display_title:
       type: integer
     style:
@@ -108,3 +129,267 @@ block.settings.webshare_block:
     placement:
       type: string
       label: 'Placement'
+
+webshare.appearance:
+  type: mapping
+  label: 'Webshare appearance'
+  mapping:
+    layout:
+      type: string
+      label: 'Layout'
+      nullable: true
+      constraints:
+        Choice: [floating, inline, button, bottom_bar, list]
+    display:
+      type: string
+      label: 'Display'
+      nullable: true
+      constraints:
+        Choice: [icon, icon_label, label]
+    icon_source:
+      type: string
+      label: 'Icon source'
+      nullable: true
+      constraints:
+        Choice: [image, glyph, icon_pack]
+    shape:
+      type: string
+      label: 'Shape'
+      nullable: true
+      constraints:
+        Choice: [square, rounded, circle, pill]
+    size:
+      type: string
+      label: 'Size'
+      nullable: true
+      constraints:
+        Choice: [sm, md, lg]
+    color_mode:
+      type: string
+      label: 'Colour'
+      nullable: true
+      constraints:
+        Choice: [brand, mono, outline]
+    spacing:
+      type: string
+      label: 'Spacing'
+      nullable: true
+      constraints:
+        Choice: [compact, normal, loose]
+    title:
+      type: mapping
+      label: 'Title'
+      mapping:
+        text:
+          type: label
+          label: 'Text'
+          nullable: true
+        display:
+          type: boolean
+          label: 'Display the title'
+          nullable: true
+        heading_level:
+          type: integer
+          label: 'Heading level'
+          nullable: true
+          constraints:
+            Range:
+              min: 2
+              max: 6
+    floating:
+      type: mapping
+      label: 'Floating bar'
+      mapping:
+        edge:
+          type: string
+          label: 'Edge'
+          nullable: true
+          constraints:
+            Choice: [start, end]
+        offset:
+          type: integer
+          label: 'Offset from the top, in percent'
+          nullable: true
+          constraints:
+            Range:
+              min: 0
+              max: 100
+        reserve_gutter:
+          type: boolean
+          label: 'Keep room for the bar'
+          nullable: true
+        hide_on_scroll_down:
+          type: boolean
+          label: 'Hide while scrolling down'
+          nullable: true
+    inline:
+      type: mapping
+      label: 'Row'
+      mapping:
+        align:
+          type: string
+          label: 'Alignment'
+          nullable: true
+          constraints:
+            Choice: [start, center, end, space-between]
+        wrap:
+          type: boolean
+          label: 'Wrap'
+          nullable: true
+    button:
+      type: mapping
+      label: 'Share button'
+      mapping:
+        label:
+          type: label
+          label: 'Label'
+          nullable: true
+        icon:
+          type: boolean
+          label: 'Show the icon'
+          nullable: true
+        native_first:
+          type: boolean
+          label: 'Open the device share sheet first'
+          nullable: true
+    list:
+      type: mapping
+      label: 'List'
+      mapping:
+        direction:
+          type: string
+          label: 'Direction'
+          nullable: true
+          constraints:
+            Choice: [row, column]
+    more:
+      type: mapping
+      label: 'More button'
+      mapping:
+        platforms:
+          type: sequence
+          label: 'Platforms behind the More button'
+          nullable: true
+          sequence:
+            type: string
+        cutoff:
+          type: integer
+          label: 'Platforms before the More button'
+          nullable: true
+          constraints:
+            Range:
+              min: 0
+    mobile:
+      type: mapping
+      label: 'Phones and tablets'
+      mapping:
+        breakpoint:
+          type: string
+          label: 'Breakpoint'
+          nullable: true
+          constraints:
+            Choice: [sm, md, lg, xl]
+        mode:
+          type: string
+          label: 'Below the breakpoint'
+          nullable: true
+          constraints:
+            Choice: [bottom_bar, button, same, hidden]
+        native_share:
+          type: boolean
+          label: 'Share button for the device share sheet'
+          nullable: true
+        networks:
+          type: sequence
+          label: 'Platforms next to the Share button'
+          nullable: true
+          sequence:
+            type: string
+    behaviour:
+      type: mapping
+      label: 'Behaviour'
+      mapping:
+        open:
+          type: string
+          label: 'Open links'
+          nullable: true
+          constraints:
+            Choice: [new_tab, popup, same_tab]
+    url:
+      type: mapping
+      label: 'Shared URL'
+      mapping:
+        source:
+          type: string
+          label: 'Source'
+          nullable: true
+          constraints:
+            Choice: [entity, canonical_link, current]
+        utm:
+          type: mapping
+          label: 'UTM parameters'
+          mapping:
+            enabled:
+              type: boolean
+              label: 'Add UTM parameters'
+              nullable: true
+            source:
+              type: string
+              label: 'Source'
+              nullable: true
+            medium:
+              type: string
+              label: 'Medium'
+              nullable: true
+            campaign:
+              type: string
+              label: 'Campaign'
+              nullable: true
+    text:
+      type: mapping
+      label: 'Share text'
+      mapping:
+        title:
+          type: string
+          label: 'Title pattern'
+          nullable: true
+        summary:
+          type: string
+          label: 'Summary pattern'
+          nullable: true
+    a11y:
+      type: mapping
+      label: 'Accessibility'
+      mapping:
+        skip_link:
+          type: boolean
+          label: 'Skip sharing link'
+          nullable: true
+    x:
+      type: mapping
+      label: 'X'
+      mapping:
+        hashtags:
+          type: string
+          label: 'Hashtags'
+          nullable: true
+        via:
+          type: string
+          label: 'Via'
+          nullable: true
+          constraints:
+            Regex:
+              pattern: '/^[A-Za-z0-9_]{0,15}$/'
+
+core.entity_view_display.*.*.*.third_party.webshare:
+  type: mapping
+  label: 'Webshare'
+  mapping:
+    position:
+      type: string
+      label: 'Position'
+      constraints:
+        Choice: [top, bottom, weight]
+    appearance:
+      type: webshare.appearance
+      label: 'Appearance'

@@ -11,6 +11,7 @@ use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Form\ConfigFormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Url;
+use Drupal\webshare\WebshareSettings;
 use Symfony\Component\DependencyInjection\ContainerInterface;
 
 /**
@@ -100,6 +101,7 @@ class WebshareConfigForm extends ConfigFormBase
       $form['#attached']['library'][] = 'webshare/webshare-admin';
 
       $config = $this->config('webshare.settings');
+      $settings = WebshareSettings::fromConfig($config);
 
     // Platform management section with horizontal tabs
       $form['platforms'] = [
@@ -127,13 +129,13 @@ class WebshareConfigForm extends ConfigFormBase
       $form['general']['title']['title_text'] = [
       '#type' => 'textfield',
       '#title' => $this->t('Title'),
-      '#default_value' => $config->get('title'),
+      '#default_value' => $settings->get('title.text'),
       '#description' => $this->t('The title displayed above the sharing buttons.'),
       ];
       $form['general']['title']['display_title'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Display title'),
-      '#default_value' => $config->get('display_title'),
+      '#default_value' => (int) $settings->get('title.display'),
       ];
 
       // Platform management tab
@@ -264,7 +266,7 @@ class WebshareConfigForm extends ConfigFormBase
       'custom' => $this->t('Custom'),
       ],
       '#description' => $this->t('Select the style of the buttons.'),
-      '#default_value' => $config->get('style'),
+      '#default_value' => $settings->get('display') === 'label' ? 'custom' : 'webshare',
       ];
       $form['general']['libraries'] = [
       '#type' => 'checkboxes',
@@ -274,7 +276,7 @@ class WebshareConfigForm extends ConfigFormBase
       'include_js' => $this->t('Include default JavaScript.'),
       ],
       '#description' => $this->t('Select which libraries to include.'),
-      '#default_value' => [$config->get('include_css'), $config->get('include_js')],
+      '#default_value' => array_keys(array_filter(['include_css' => $settings->attaches('css'), 'include_js' => $settings->attaches('js')])),
       '#states' => [
       'visible' => [
         'input[name="style"]' => ['value' => 'custom'],
@@ -290,14 +292,14 @@ class WebshareConfigForm extends ConfigFormBase
       'right' => $this->t('Right side (left side on right-to-left pages)'),
       ],
       '#description' => $this->t('On wide screens the buttons float on this edge of the window, and the page keeps room for them. On phones and tablets they sit at the bottom of the screen.'),
-      '#default_value' => $config->get('alignment'),
+      '#default_value' => $settings->get('floating.edge') === 'end' ? 'right' : 'left',
       ];
 
       $form['general']['native_share'] = [
       '#type' => 'checkbox',
       '#title' => $this->t('Show a "Share…" button that opens the device share sheet'),
       '#description' => $this->t('Shown only in browsers that can share (most phones and tablets).'),
-      '#default_value' => $config->get('native_share') ?? 1,
+      '#default_value' => (int) $settings->get('mobile.native_share'),
       ];
 
       $platform_options = [];
@@ -309,14 +311,14 @@ class WebshareConfigForm extends ConfigFormBase
       '#title' => $this->t('Behind the More button'),
       '#options' => $platform_options,
       '#description' => $this->t('These platforms show after the visitor presses More.'),
-      '#default_value' => $config->get('more_platforms') ?? [],
+      '#default_value' => $settings->get('more.platforms'),
       ];
       $form['general']['mobile_platforms'] = [
       '#type' => 'checkboxes',
       '#title' => $this->t('Next to the Share button on phones'),
       '#options' => $platform_options,
       '#description' => $this->t('On phones that can share, the bar shows the Share button first and only these platforms.'),
-      '#default_value' => $config->get('mobile_platforms') ?? [],
+      '#default_value' => $settings->get('mobile.networks'),
       ];
 
       return parent::buildForm($form, $form_state);
@@ -362,15 +364,24 @@ class WebshareConfigForm extends ConfigFormBase
       }
     }
 
-      $config->set('title', $form_values['title_text'])
-      ->set('display_title', $form_values['display_title'])
-      ->set('style', $form_values['style'])
-      ->set('include_css', $form_values['libraries']['include_css'])
-      ->set('include_js', $form_values['libraries']['include_js'])
-      ->set('alignment', $form_values['alignment'])
-      ->set('native_share', (int) $form_values['native_share'])
-      ->set('more_platforms', array_values(array_filter($form_values['more_platforms'] ?? [])))
-      ->set('mobile_platforms', array_values(array_filter($form_values['mobile_platforms'] ?? [])))
+      // Settings still in the 1.0 format move to the appearance format first.
+      $settings = WebshareSettings::fromConfig($config);
+    if ($settings->isLegacy()) {
+        $config->set('appearance', $settings->getAppearance())
+        ->set('assets', $settings->getAssets());
+      foreach (WebshareSettings::LEGACY_KEYS as $key) {
+          $config->clear($key);
+      }
+    }
+      $config->set('appearance.title.text', (string) $form_values['title_text'])
+      ->set('appearance.title.display', (bool) $form_values['display_title'])
+      ->set('appearance.display', $form_values['style'] === 'custom' ? 'label' : 'icon')
+      ->set('assets.css', !empty($form_values['libraries']['include_css']))
+      ->set('assets.js', !empty($form_values['libraries']['include_js']))
+      ->set('appearance.floating.edge', $form_values['alignment'] === 'right' ? 'end' : 'start')
+      ->set('appearance.mobile.native_share', (bool) $form_values['native_share'])
+      ->set('appearance.more.platforms', array_values(array_filter($form_values['more_platforms'] ?? [])))
+      ->set('appearance.mobile.networks', array_values(array_filter($form_values['mobile_platforms'] ?? [])))
       ->save();
 
       Cache::invalidateTags(['webshare_platforms']);

@@ -6,6 +6,8 @@
  */
 
 use Drupal\Core\Database\Database;
+use Drupal\Core\Hook\Attribute\LegacyRequirementsHook;
+use Drupal\webshare\Hook\WebshareRequirements;
 use Drupal\webshare\WebshareService;
 
 /**
@@ -208,4 +210,15 @@ function webshare_update_8002() {
     return t('All share platforms already present.');
   }
   return t('Added share platforms: @list.', ['@list' => implode(', ', $added)]);
+}
+
+/**
+ * Implements hook_requirements().
+ *
+ * For Drupal versions before hook_runtime_requirements(); newer versions call
+ * \Drupal\webshare\Hook\WebshareRequirements::runtime() instead.
+ */
+#[LegacyRequirementsHook]
+function webshare_requirements($phase) {
+  return $phase === 'runtime' ? WebshareRequirements::check() : [];
 }

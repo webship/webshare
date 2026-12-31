@@ -51,5 +51,12 @@ class Webshare10xUpdatePathTest extends WebshareUpdatePathTestBase {
     $this->drupalGet('webshare-test');
     $this->assertSession()->statusCodeEquals(200);
     $this->assertSession()->elementExists('css', '.views-row nav.webshare-block.webshare--inline');
+
+    // The settings moved to the appearance format, same values.
+    $config = $this->config('webshare.settings');
+    $this->assertSame('end', $config->get('appearance.floating.edge'));
+    $this->assertFalse($config->get('appearance.title.display'));
+    $this->assertSame(['facebook_share', 'whatsapp', 'telegram', 'threads'], $config->get('appearance.more.platforms'));
+    $this->assertNull($config->get('more_platforms'));
   }
 }

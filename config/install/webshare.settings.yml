@@ -1,22 +1,69 @@
+appearance:
+  layout: floating
+  display: icon
+  icon_source: image
+  shape: rounded
+  size: md
+  color_mode: brand
+  spacing: normal
+  title:
+    text: Share
+    display: true
+    heading_level: 2
+  floating:
+    edge: start
+    offset: 50
+    reserve_gutter: true
+    hide_on_scroll_down: false
+  inline:
+    align: start
+    wrap: true
+  button:
+    label: Share
+    icon: true
+    native_first: true
+  list:
+    direction: row
+  more:
+    platforms:
+      - facebook_share
+      - whatsapp
+      - telegram
+      - threads
+    cutoff: null
+  mobile:
+    breakpoint: lg
+    mode: bottom_bar
+    native_share: true
+    networks:
+      - linkedin
+      - x
+      - copy
+  behaviour:
+    open: new_tab
+  url:
+    source: entity
+    utm:
+      enabled: false
+      source: '[platform]'
+      medium: social
+      campaign: webshare
+  text:
+    title: ''
+    summary: ''
+  a11y:
+    skip_link: false
+  x:
+    hashtags: ''
+    via: ''
+assets:
+  css: true
+  js: true
+entity_types:
+  - node
 share_icon:
   image: 'share-icon.svg'
   alt: 'Share icon'
-title: 'Share'
-display_title: 1
-style: 'webshare'
-include_css: 'include_css'
-include_js: 'include_js'
-alignment: 'left'
-native_share: 1
-more_platforms:
-  - facebook_share
-  - whatsapp
-  - telegram
-  - threads
-mobile_platforms:
-  - linkedin
-  - x
-  - copy
 content_types:
   article: 'article'
   page: 'page'
