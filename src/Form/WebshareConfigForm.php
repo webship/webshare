@@ -258,16 +258,6 @@ class WebshareConfigForm extends ConfigFormBase
       '<p>' . $this->t('Configure how and where the sharing buttons appear on your site.') . '</p>' .
       '</div>',
       ];
-      $form['general']['style'] = [
-      '#type' => 'radios',
-      '#title' => $this->t('Style'),
-      '#options' => [
-      'webshare' => $this->t('Webshare'),
-      'custom' => $this->t('Custom'),
-      ],
-      '#description' => $this->t('Select the style of the buttons.'),
-      '#default_value' => $settings->get('display') === 'label' ? 'custom' : 'webshare',
-      ];
       $form['general']['libraries'] = [
       '#type' => 'checkboxes',
       '#title' => $this->t('Libraries'),
@@ -279,7 +269,7 @@ class WebshareConfigForm extends ConfigFormBase
       '#default_value' => array_keys(array_filter(['include_css' => $settings->attaches('css'), 'include_js' => $settings->attaches('js')])),
       '#states' => [
       'visible' => [
-        'input[name="style"]' => ['value' => 'custom'],
+        ':input[name="style_display"]' => ['value' => 'label'],
       ],
       ],
       ];
@@ -300,6 +290,58 @@ class WebshareConfigForm extends ConfigFormBase
       '#title' => $this->t('Show a "Share…" button that opens the device share sheet'),
       '#description' => $this->t('Shown only in browsers that can share (most phones and tablets).'),
       '#default_value' => (int) $settings->get('mobile.native_share'),
+      ];
+
+      $form['style'] = [
+      '#type' => 'details',
+      '#title' => $this->t('Style'),
+      '#group' => 'platforms',
+      '#weight' => 5,
+      ];
+      $choices = [
+      'display' => [$this->t('Buttons show'), [
+        'icon' => $this->t('Icons'),
+        'icon_label' => $this->t('Icons and names'),
+        'label' => $this->t('Names (the 1.0 Custom style)'),
+      ]],
+      'icon_source' => [$this->t('Icons'), [
+        'image' => $this->t('Brand badges (images)'),
+        'glyph' => $this->t('Single-colour icons'),
+        'icon_pack' => $this->t('An icon pack (Icons API, the icon_map setting)'),
+      ]],
+      'color_mode' => [$this->t('Colour'), [
+        'brand' => $this->t('Brand colours'),
+        'mono' => $this->t('Text colour of the theme'),
+        'outline' => $this->t('Outline in the text colour'),
+      ]],
+      'shape' => [$this->t('Shape'), [
+        'square' => $this->t('Square'),
+        'rounded' => $this->t('Rounded'),
+        'circle' => $this->t('Circle'),
+        'pill' => $this->t('Pill'),
+      ]],
+      'size' => [$this->t('Size'), [
+        'sm' => $this->t('Small'),
+        'md' => $this->t('Medium'),
+        'lg' => $this->t('Large'),
+      ]],
+      'spacing' => [$this->t('Spacing'), [
+        'compact' => $this->t('Compact'),
+        'normal' => $this->t('Normal'),
+        'loose' => $this->t('Loose'),
+      ]],
+      ];
+      foreach ($choices as $key => [$title, $options]) {
+        $form['style']['style_' . $key] = [
+        '#type' => 'select',
+        '#title' => $title,
+        '#options' => $options,
+        '#default_value' => $settings->get($key),
+        ];
+      }
+      $form['style']['style_color_mode']['#description'] = $this->t('Brand badge images always show their brand colours.');
+      $form['style']['style_color_mode']['#states'] = [
+      'invisible' => [':input[name="style_icon_source"]' => ['value' => 'image']],
       ];
 
       $platform_options = [];
@@ -375,13 +417,18 @@ class WebshareConfigForm extends ConfigFormBase
     }
       $config->set('appearance.title.text', (string) $form_values['title_text'])
       ->set('appearance.title.display', (bool) $form_values['display_title'])
-      ->set('appearance.display', $form_values['style'] === 'custom' ? 'label' : 'icon')
       ->set('assets.css', !empty($form_values['libraries']['include_css']))
       ->set('assets.js', !empty($form_values['libraries']['include_js']))
       ->set('appearance.floating.edge', $form_values['alignment'] === 'right' ? 'end' : 'start')
       ->set('appearance.mobile.native_share', (bool) $form_values['native_share'])
       ->set('appearance.more.platforms', array_values(array_filter($form_values['more_platforms'] ?? [])))
-      ->set('appearance.mobile.networks', array_values(array_filter($form_values['mobile_platforms'] ?? [])))
+      ->set('appearance.mobile.networks', array_values(array_filter($form_values['mobile_platforms'] ?? [])));
+    foreach (['display', 'icon_source', 'color_mode', 'shape', 'size', 'spacing'] as $key) {
+      if (isset($form_values['style_' . $key])) {
+          $config->set('appearance.' . $key, $form_values['style_' . $key]);
+      }
+    }
+      $config
       ->save();
 
       Cache::invalidateTags(['webshare_platforms']);

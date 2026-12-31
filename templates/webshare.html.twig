@@ -22,6 +22,7 @@
  *    The Share button stays hidden in browsers that cannot share the URL.
  *  - share_url: The URL being shared.
  *  - share_title: The title of the page being shared.
+ *  - share_glyph: The single-colour share icon, when the glyph icons are on.
  *
  * The More button and the menu need the module JavaScript; without it every
  * link shows.
@@ -36,7 +37,7 @@
   {% endif %}
   {% if placement == 'button' %}
     <button type="button" class="webshare__toggle" aria-expanded="false" aria-controls="{{ panel_id }}">
-      <img src="{{ share_icon.src }}" alt="" width="20" height="20">
+      {% if share_glyph %}<span class="webshare__icon" aria-hidden="true">{{ share_glyph }}</span>{% else %}<img src="{{ share_icon.src }}" alt="" width="20" height="20">{% endif %}
       <span class="webshare__toggle-label">{{ 'Share'|t }}</span>
     </button>
   {% endif %}
@@ -45,7 +46,7 @@
       {% if native_share and share_icon %}
         <li class="webshare__item webshare-link webshare-native webshare__item--mobile" hidden>
           <button type="button" class="webshare__button webshare__native">
-            <img src="{{ share_icon.src }}" alt="" width="24" height="24">
+            {% if share_glyph %}<span class="webshare__icon" aria-hidden="true">{{ share_glyph }}</span>{% else %}<img src="{{ share_icon.src }}" alt="" width="24" height="24">{% endif %}
             <span class="webshare__label">{{ 'Share'|t }}</span>
           </button>
         </li>

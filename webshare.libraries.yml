@@ -26,6 +26,14 @@ button:
   dependencies:
     - webshare/base
 
+# Display, icon, shape, size, colour and spacing other than the defaults.
+styles:
+  css:
+    theme:
+      css/styles.css: {}
+  dependencies:
+    - webshare/base
+
 # Copy, native share, More and the Share button menu.
 behaviors:
   js:

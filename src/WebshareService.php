@@ -3,6 +3,7 @@
 namespace Drupal\webshare;
 
 use Drupal\Component\Utility\Html;
+use Drupal\Core\Render\Markup;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Condition\ConditionManager;
 use Drupal\Core\Config\ConfigFactoryInterface;
@@ -94,6 +95,11 @@ class WebshareService implements WebshareServiceInterface {
       $side === 'end' ? 'webshare-right' : 'webshare-left',
       'webshare--' . ($labels ? 'custom' : 'icons'),
     ];
+    // Style modifiers, only for values other than the defaults, so a site
+    // that keeps the defaults renders the same markup as before.
+    $modifiers = $this->styleModifiers($settings);
+    $build['#attributes']['class'] = array_merge($build['#attributes']['class'], $modifiers);
+    $icon_source = $settings->get('icon_source');
     $build['#attributes']['aria-label'] = $this->t('Share this page');
 
     // Get enabled platforms from database (fallback to config if table doesn't exist)
@@ -145,7 +151,10 @@ class WebshareService implements WebshareServiceInterface {
         '#platform' => $platform,
       ];
 
-      if (!$labels) {
+      $icon = !$labels ? $this->platformIcon($key, $icon_source) : NULL;
+      if ($icon) {
+        $buttons[$key]['#content'] = $icon;
+      } elseif (!$labels) {
         $image_src = $platform->image;
         // If image path doesn't contain module path, prepend it
         if (!str_contains($image_src, $module_path) && !str_starts_with($image_src, 'http') && !str_starts_with($image_src, '/')) {
@@ -186,6 +195,9 @@ class WebshareService implements WebshareServiceInterface {
       $build['#title'] = $this->t($settings->get('title.text'));
     }
 
+    if ($icon_source === 'glyph') {
+      $build['#share_glyph'] = $this->glyph('share');
+    }
     $build['#share_icon'] = [
       'id' => 'webshare-trigger-' . $id,
       'src' => $base_url . '/' . $module_path . '/img/' . ($config->get('share_icon.image') ?: 'share-icon.svg'),
@@ -207,6 +219,9 @@ class WebshareService implements WebshareServiceInterface {
     // Each layout has its own small library, which brings webshare/base.
     if (!$labels || $settings->attaches('css')) {
       $library[] = 'webshare/' . $placement;
+      if ($modifiers) {
+        $library[] = 'webshare/styles';
+      }
     }
     if (!$labels || $settings->attaches('js')) {
       $library[] = 'webshare/behaviors';
@@ -219,6 +234,83 @@ class WebshareService implements WebshareServiceInterface {
     }
 
     return $build;
+  }
+
+  /**
+   * The style classes for the values that differ from the defaults.
+   *
+   * @param \Drupal\webshare\WebshareSettings $settings
+   *   The settings.
+   *
+   * @return string[]
+   *   CSS classes.
+   */
+  protected function styleModifiers(WebshareSettings $settings): array {
+    $classes = [];
+    $names = [
+      'display' => ['icon_label' => 'webshare--display-icon-label'],
+      'icon_source' => ['glyph' => 'webshare--icons-glyph', 'icon_pack' => 'webshare--icons-pack'],
+      'shape' => ['square' => 'webshare--shape-square', 'circle' => 'webshare--shape-circle', 'pill' => 'webshare--shape-pill'],
+      'size' => ['sm' => 'webshare--size-sm', 'lg' => 'webshare--size-lg'],
+      'color_mode' => ['mono' => 'webshare--color-mono', 'outline' => 'webshare--color-outline'],
+      'spacing' => ['compact' => 'webshare--spacing-compact', 'loose' => 'webshare--spacing-loose'],
+    ];
+    foreach ($names as $key => $map) {
+      $value = $settings->get($key);
+      if (isset($map[$value])) {
+        $classes[] = $map[$value];
+      }
+    }
+    return $classes;
+  }
+
+  /**
+   * The icon of a platform for the glyph and icon pack sources.
+   *
+   * @param string $platform_id
+   *   The platform id.
+   * @param string|null $source
+   *   The icon source: image, glyph or icon_pack.
+   *
+   * @return array|null
+   *   A render array, or NULL to use the platform image.
+   */
+  protected function platformIcon(string $platform_id, ?string $source): ?array {
+    if ($source === 'glyph') {
+      return $this->glyph($platform_id);
+    }
+    if ($source === 'icon_pack') {
+      $reference = $this->configFactory->get('webshare.settings')->get('icon_map.' . $platform_id);
+      // The Icons API is in Drupal core from 11.1.
+      if (is_array($reference) && !empty($reference['pack']) && !empty($reference['icon']) && \Drupal::hasService('plugin.manager.icon_pack') && \Drupal::service('plugin.manager.icon_pack')->hasDefinition($reference['pack'])) {
+        return [
+          '#type' => 'icon',
+          '#pack_id' => $reference['pack'],
+          '#icon_id' => $reference['icon'],
+        ];
+      }
+    }
+    return NULL;
+  }
+
+  /**
+   * A single-colour inline SVG icon shipped with the module.
+   *
+   * @param string $name
+   *   The file name in img/glyphs, without the extension.
+   *
+   * @return array|null
+   *   A render array, or NULL when the module has no such glyph.
+   */
+  protected function glyph(string $name): ?array {
+    static $glyphs = [];
+    if (!array_key_exists($name, $glyphs)) {
+      $file = $this->moduleExtensionList->getPath('webshare') . '/img/glyphs/' . $name . '.svg';
+      $svg = preg_match('/^[a-z0-9_]+$/', $name) && is_file($file) ? trim((string) file_get_contents($file)) : '';
+      // Only the module's own files, which hold one plain <svg> element.
+      $glyphs[$name] = str_starts_with($svg, '<svg ') && !preg_match('/<script|\son\w+=/i', $svg) ? $svg : NULL;
+    }
+    return $glyphs[$name] === NULL ? NULL : ['#markup' => Markup::create($glyphs[$name])];
   }
 
   /**

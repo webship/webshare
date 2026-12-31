@@ -20,6 +20,18 @@ webshare.settings:
       label: 'Entity types'
       sequence:
         type: string
+    icon_map:
+      type: sequence
+      label: 'Icon pack icon of each platform, for the icon_pack icon source'
+      sequence:
+        type: mapping
+        mapping:
+          pack:
+            type: string
+            label: 'Icon pack'
+          icon:
+            type: string
+            label: 'Icon'
     buttons:
       type: sequence
       label: 'Legacy platform list, used only when the webshare_platforms table is empty'

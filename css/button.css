@@ -17,7 +17,7 @@
   cursor: pointer;
   color: inherit;
   border: 1px solid currentColor;
-  border-radius: 8px;
+  border-radius: var(--webshare-radius-button, 8px);
   background: transparent;
   font: inherit;
   font-size: 0.9rem;

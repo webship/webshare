@@ -91,7 +91,7 @@
   text-decoration: none;
   color: inherit;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--webshare-radius-button, 8px);
   background: transparent;
   font: inherit;
   line-height: 1;

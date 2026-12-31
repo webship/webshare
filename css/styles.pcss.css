@@ -1,0 +1,154 @@
+/**
+ * @file
+ * Webshare styles other than the defaults: display, icons, shape, size,
+ * colour and spacing. Attached only when one of them is chosen.
+ */
+
+.webshare-block {
+  --webshare-brand-linkedin: #0a66c2;
+  --webshare-brand-x: #000;
+  --webshare-brand-bluesky: #1185fe;
+  --webshare-brand-reddit: #d93a00;
+  --webshare-brand-hackernews: #d94e00;
+  --webshare-brand-mastodon: #6364ff;
+  --webshare-brand-email: #4b5563;
+  --webshare-brand-facebook-share: #0866ff;
+  --webshare-brand-whatsapp: #128c48;
+  --webshare-brand-telegram: #1b8cc6;
+  --webshare-brand-threads: #000;
+}
+
+/* Icon and name. */
+.webshare--display-icon-label .webshare__button {
+  justify-content: flex-start;
+  gap: 6px;
+  width: auto;
+  min-width: var(--webshare-button-size);
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+
+.webshare--display-icon-label .webshare__label {
+  position: static;
+  overflow: visible;
+  clip: auto;
+  width: auto;
+  height: auto;
+  margin: 0;
+  font-size: 13px;
+}
+
+/* Single-colour glyphs and icon pack icons. */
+.webshare-block .webshare__icon svg {
+  display: block;
+  width: var(--webshare-icon-size);
+  height: var(--webshare-icon-size);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .linkedin .webshare__button {
+  color: var(--webshare-brand-linkedin);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .x .webshare__button {
+  color: var(--webshare-brand-x);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .bluesky .webshare__button {
+  color: var(--webshare-brand-bluesky);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .reddit .webshare__button {
+  color: var(--webshare-brand-reddit);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .hackernews .webshare__button {
+  color: var(--webshare-brand-hackernews);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .mastodon .webshare__button {
+  color: var(--webshare-brand-mastodon);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .email .webshare__button {
+  color: var(--webshare-brand-email);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .facebook-share .webshare__button {
+  color: var(--webshare-brand-facebook-share);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .whatsapp .webshare__button {
+  color: var(--webshare-brand-whatsapp);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .telegram .webshare__button {
+  color: var(--webshare-brand-telegram);
+}
+
+.webshare--icons-glyph:not(.webshare--color-mono, .webshare--color-outline) .threads .webshare__button {
+  color: var(--webshare-brand-threads);
+}
+
+/* Colour: the theme's text colour, or an outline. */
+.webshare--color-mono .webshare__button {
+  color: var(--webshare-color);
+}
+
+.webshare--color-outline .webshare__button {
+  color: var(--webshare-color);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+/* Shape. */
+.webshare--shape-square {
+  --webshare-radius-button: 0;
+}
+
+.webshare--shape-circle {
+  --webshare-radius-button: 50%;
+}
+
+.webshare--shape-pill {
+  --webshare-radius-button: 999px;
+}
+
+/* Size. Small buttons stay at least 24 by 24 pixels. */
+.webshare--size-sm {
+  --webshare-button-size: 28px;
+  --webshare-icon-size: 18px;
+}
+
+.webshare--size-lg {
+  --webshare-button-size: 44px;
+  --webshare-icon-size: 26px;
+}
+
+/* The page keeps room for a floating bar of another size. */
+body:has(.webshare--floating.webshare--size-sm) {
+  --webshare-gutter: 44px;
+  --webshare-bar-height: 37px;
+}
+
+body:has(.webshare--floating.webshare--size-lg) {
+  --webshare-gutter: 60px;
+  --webshare-bar-height: 53px;
+}
+
+body:has(.webshare--floating.webshare--display-icon-label) {
+  --webshare-gutter: 11rem;
+}
+
+/* Spacing. */
+.webshare--spacing-compact {
+  --webshare-gap: 0;
+}
+
+.webshare--spacing-loose {
+  --webshare-gap: 8px;
+}
+
+@media (forced-colors: active) {
+  .webshare-block .webshare__button {
+    border: 1px solid ButtonText;
+  }
+}
