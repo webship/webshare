@@ -204,11 +204,12 @@ class WebshareService implements WebshareServiceInterface {
 
     // Icons always load the Webshare CSS and JavaScript. Text buttons (the
     // 1.0 Custom style) load them only when the settings say so.
+    // Each layout has its own small library, which brings webshare/base.
     if (!$labels || $settings->attaches('css')) {
-      $library[] = 'webshare/webshare-styles';
+      $library[] = 'webshare/' . $placement;
     }
     if (!$labels || $settings->attaches('js')) {
-      $library[] = 'webshare/webshare-script';
+      $library[] = 'webshare/behaviors';
     }
 
     if (!empty($library)) {

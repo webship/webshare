@@ -1,14 +1,53 @@
-webshare-styles:
+# Tokens, list, buttons, labels, status and focus; every layout needs it.
+base:
   css:
     theme:
-      css/webshare.css: {}
+      css/base.css: {}
 
-webshare-script:
+# One small library per layout.
+floating:
+  css:
+    theme:
+      css/floating.css: {}
+  dependencies:
+    - webshare/base
+
+inline:
+  css:
+    theme:
+      css/inline.css: {}
+  dependencies:
+    - webshare/base
+
+button:
+  css:
+    theme:
+      css/button.css: {}
+  dependencies:
+    - webshare/base
+
+# Copy, native share, More and the Share button menu.
+behaviors:
   js:
     js/webshare.js: {}
   dependencies:
     - core/drupal
     - core/once
+
+# Deprecated aliases, kept for themes that override or attach them. The module
+# no longer attaches them.
+webshare-styles:
+  deprecated: 'The "%library_id%" asset library is deprecated in webshare:1.1.0 and is removed from webshare:2.0.0. Use webshare/base with webshare/floating, webshare/inline or webshare/button instead.'
+  dependencies:
+    - webshare/base
+    - webshare/floating
+    - webshare/inline
+    - webshare/button
+
+webshare-script:
+  deprecated: 'The "%library_id%" asset library is deprecated in webshare:1.1.0 and is removed from webshare:2.0.0. Use webshare/behaviors instead.'
+  dependencies:
+    - webshare/behaviors
 
 webshare-admin:
   css:

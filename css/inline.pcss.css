@@ -1,0 +1,27 @@
+/**
+ * @file
+ * Webshare layout: a row of buttons where the block is placed.
+ */
+
+.webshare--inline {
+  position: relative;
+}
+
+.webshare--inline .webshare__panel,
+.webshare--inline .webshare__list {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--webshare-gap);
+}
+
+.webshare--inline .webshare__list--more {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.webshare--inline .webshare__status {
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+}

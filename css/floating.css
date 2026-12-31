@@ -1,0 +1,139 @@
+/**
+ * @file
+ * Webshare layout: the floating bar. Wide screens: a vertical bar on the
+ * start or end edge, with a gutter so it never covers the text. Narrow
+ * screens: a bar at the bottom, with the native Share button first.
+ */
+
+.webshare--floating {
+  position: fixed;
+  z-index: var(--webshare-z-index);
+  padding: var(--webshare-padding);
+  border: 1px solid var(--webshare-border);
+  background: var(--webshare-bg);
+  box-shadow: var(--webshare-shadow);
+}
+
+/* Wide screens: a vertical bar on the viewport edge. */
+@media (min-width: 992px) {
+  .webshare--floating {
+    inset-block-start: 50%;
+    transform: translateY(-50%);
+  }
+
+  .webshare--floating .webshare__panel {
+    overflow-y: auto;
+    max-block-size: calc(100vh - 4rem);
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+
+  .webshare--floating.webshare--start {
+    inset-inline-start: 0;
+    border-inline-start: 0;
+    border-start-end-radius: var(--webshare-radius);
+    border-end-end-radius: var(--webshare-radius);
+  }
+
+  .webshare--floating.webshare--end {
+    inset-inline-end: 0;
+    border-inline-end: 0;
+    border-start-start-radius: var(--webshare-radius);
+    border-end-start-radius: var(--webshare-radius);
+  }
+
+  .webshare--floating.webshare--start .webshare__status {
+    inset-block-start: 50%;
+    inset-inline-start: calc(100% + 8px);
+    transform: translateY(-50%);
+  }
+
+  .webshare--floating.webshare--end .webshare__status {
+    inset-block-start: 50%;
+    inset-inline-end: calc(100% + 8px);
+    transform: translateY(-50%);
+  }
+
+  body:has(.webshare--floating.webshare--start) {
+    padding-inline-start: var(--webshare-gutter);
+  }
+
+  body:has(.webshare--floating.webshare--end) {
+    padding-inline-end: var(--webshare-gutter);
+  }
+}
+
+/* Narrow screens: a compact bar fixed at the bottom of the screen. */
+@media (max-width: 991.98px) {
+  .webshare--floating {
+    inset-inline: 0;
+    inset-block-end: 0;
+    padding-block-end: calc(var(--webshare-padding) + env(safe-area-inset-bottom, 0px));
+    border-width: 1px 0 0;
+    box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.08);
+  }
+
+  .webshare--floating .webshare__title {
+    position: absolute;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .webshare--floating .webshare__panel {
+    display: flex;
+    overflow-x: auto;
+    align-items: center;
+    gap: var(--webshare-gap);
+    scrollbar-width: none;
+  }
+
+  .webshare--floating .webshare__list {
+    flex: none;
+    flex-direction: row;
+  }
+
+  .webshare--floating .webshare__list--more {
+    margin: 0;
+    padding: 0;
+    padding-inline-start: var(--webshare-gap);
+    border: 0;
+    border-inline-start: 1px solid var(--webshare-border);
+  }
+
+  /* Centred when the buttons fit, scrollable from the start when not. */
+  .webshare--floating .webshare__panel::before,
+  .webshare--floating .webshare__panel::after {
+    content: "";
+  }
+
+  .webshare--floating .webshare__panel::before {
+    margin-inline-start: auto;
+  }
+
+  .webshare--floating .webshare__panel::after {
+    margin-inline-end: auto;
+  }
+
+  /* The browser can share: the Share button and the few mobile platforms. */
+  .webshare--floating.webshare--can-share .webshare__item:not(.webshare__item--mobile),
+  .webshare--floating.webshare--can-share .webshare__list--more {
+    display: none;
+  }
+
+  .webshare--floating .webshare__status {
+    inset-block-end: calc(100% + 8px);
+    inset-inline: 0;
+    width: max-content;
+    margin-inline: auto;
+  }
+
+  body:has(.webshare--floating) {
+    padding-block-end: calc(var(--webshare-bar-height) + env(safe-area-inset-bottom, 0px));
+  }
+}

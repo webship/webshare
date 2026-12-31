@@ -1,0 +1,193 @@
+/**
+ * @file
+ * Webshare base: tokens, list, buttons, labels, status and focus. Logical
+ * properties throughout; themes re-skin it with --webshare-* properties.
+ */
+
+:root {
+  --webshare-button-size: 36px;
+  --webshare-icon-size: 22px;
+  --webshare-gap: 2px;
+  --webshare-padding: 4px;
+  --webshare-gutter: 52px;
+  --webshare-bar-height: calc(var(--webshare-button-size) + 2 * var(--webshare-padding) + 1px);
+}
+
+.webshare-block {
+  --webshare-bg: #fff;
+  --webshare-color: #1f2937;
+  --webshare-border: rgba(15, 23, 42, 0.12);
+  --webshare-shadow: 0 4px 16px rgba(15, 23, 42, 0.1);
+  --webshare-hover-bg: #eef2f7;
+  --webshare-focus: #1d4ed8;
+  --webshare-status-bg: #14532d;
+  --webshare-status-color: #fff;
+  --webshare-radius: 10px;
+  --webshare-z-index: 90;
+
+  box-sizing: border-box;
+  color: var(--webshare-color);
+}
+
+.webshare-block *,
+.webshare-block *::before,
+.webshare-block *::after {
+  box-sizing: border-box;
+}
+
+.webshare-block [hidden] {
+  display: none !important;
+}
+
+.webshare-block .webshare__title {
+  margin: 0 0 var(--webshare-padding);
+  padding: 0;
+  text-align: center;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: inherit;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.webshare-block .webshare__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--webshare-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.webshare-block .webshare__list--more {
+  margin-block-start: var(--webshare-gap);
+  padding-block-start: var(--webshare-gap);
+  border-block-start: 1px solid var(--webshare-border);
+}
+
+.webshare-block .webshare__item {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 0;
+}
+
+.webshare-block .webshare__item::before,
+.webshare-block .webshare__item::marker {
+  content: none;
+}
+
+.webshare-block .webshare__button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--webshare-button-size);
+  height: var(--webshare-button-size);
+  margin: 0;
+  padding: 0;
+  cursor: pointer;
+  transition: background-color 0.15s ease-in-out;
+  text-decoration: none;
+  color: inherit;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  line-height: 1;
+}
+
+.webshare-block .webshare__button:hover,
+.webshare-block .webshare__more[aria-expanded="true"] {
+  background: var(--webshare-hover-bg);
+}
+
+/* Drawn inside the button, so a scrolling bar never clips it. */
+.webshare-block .webshare__button:focus-visible,
+.webshare-block .webshare__toggle:focus-visible {
+  outline: 2px solid var(--webshare-focus);
+  outline-offset: -2px;
+}
+
+.webshare-block .webshare__icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+}
+
+.webshare-block .webshare__button img {
+  display: block;
+  width: var(--webshare-icon-size);
+  max-width: none;
+  height: var(--webshare-icon-size);
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+
+/* The names are for screen readers in the bar and the row. */
+.webshare-block .webshare__label {
+  position: absolute;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  white-space: nowrap;
+  border: 0;
+}
+
+/* "Copied": visible and announced. */
+.webshare-block .webshare__status {
+  position: absolute;
+  z-index: 1;
+  padding: 4px 10px;
+  white-space: nowrap;
+  pointer-events: none;
+  color: var(--webshare-status-color);
+  border-radius: 6px;
+  background: var(--webshare-status-bg);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.webshare-block .webshare__status:empty {
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  width: 1px;
+  height: 1px;
+  padding: 0;
+}
+
+/* Text buttons (the Custom style). */
+.webshare-block.webshare--custom .webshare__button {
+  width: auto;
+  min-width: var(--webshare-button-size);
+  padding-inline: 8px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+/* The native Share button only shows on narrow screens. */
+@media (min-width: 992px) {
+  .webshare-block .webshare-native {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .webshare-block .webshare__button {
+    transition: none;
+  }
+}
+
+/* Hidden in print. The element selector outranks the layout rules. */
+@media print {
+  nav.webshare-block,
+  .webshare-block {
+    display: none;
+  }
+}
