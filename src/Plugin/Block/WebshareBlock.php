@@ -8,6 +8,7 @@ use Drupal\Core\Cache\Cache;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\Core\Plugin\Context\ContextDefinition;
 use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
@@ -20,14 +21,23 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
 /**
  * Provides a 'Webshare' Block.
  *
+ * In Layout Builder, map the optional Entity context to the content, and the
+ * block shares that entity. Without a mapping it shares the current page.
+ *
  * @Block(
  *   id = "webshare_block",
  *   admin_label = @Translation("Webshare Block"),
+ *   context_definitions = {
+ *     "entity" = @ContextDefinition("entity", label = @Translation("Entity"), required = FALSE)
+ *   }
  * )
  */
 #[Block(
     id: 'webshare_block',
     admin_label: new TranslatableMarkup('Webshare Block'),
+    context_definitions: [
+        'entity' => new ContextDefinition('entity', new TranslatableMarkup('Entity'), FALSE),
+    ],
 )]
 class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
 {
@@ -136,6 +146,13 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
    */
   public function build()
   {
+      $entity = $this->getContextEntity();
+    if ($entity) {
+        return $this->shareService->build($entity->toUrl()->setAbsolute()->toString(), $entity->getEntityTypeId() . $entity->id(), (string) $entity->label(), [
+            'placement' => $this->configuration['placement'] ?? 'floating',
+            'appearance' => (array) ($this->configuration['appearance'] ?? []),
+        ]);
+    }
       $url = Url::fromRoute('<current>');
       $id = str_replace('/', '', $this->aliasManager->getPathByAlias($url->toString()));
 
@@ -152,6 +169,22 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
   {
       // The share links point at the page being viewed.
       return Cache::mergeContexts(parent::getCacheContexts(), ['url.path', 'url.site']);
+  }
+
+  /**
+   * The entity of the optional context, when it is mapped and can be shared.
+   *
+   * @return \Drupal\Core\Entity\EntityInterface|null
+   *   The entity, or NULL.
+   */
+  protected function getContextEntity()
+  {
+    try {
+        $entity = $this->getContextValue('entity');
+    } catch (\Exception $e) {
+        return null;
+    }
+      return $entity instanceof EntityInterface && !$entity->isNew() && $entity->hasLinkTemplate('canonical') ? $entity : null;
   }
 
   /**

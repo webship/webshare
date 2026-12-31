@@ -86,13 +86,13 @@ function webshare_theme($existing, $type, $theme, $path) {
 function webshare_entity_extra_field_info() {
   $config = \Drupal::config('webshare.settings');
   $extra = [];
+  $entity_info = \Drupal::service('entity_type.bundle.info')->getAllBundleInfo();
 
+  // The legacy automatic placement keeps its field as it was.
   if ($config->get('location') == 'content') {
-    $entity_info = \Drupal::service('entity_type.bundle.info')->getAllBundleInfo();
-
-    if (isset($entity_info['node'])) {
-      foreach ($entity_info['node'] as $bundle => $bundle_info) {
-        $extra['node'][$bundle]['display'] = [
+    foreach (['node', 'commerce_product'] as $entity_type_id) {
+      foreach (array_keys($entity_info[$entity_type_id] ?? []) as $bundle) {
+        $extra[$entity_type_id][$bundle]['display'] = [
           'webshare' => [
             'label' => t('Webshare'),
             'description' => t('Webshare buttons'),
@@ -101,19 +101,144 @@ function webshare_entity_extra_field_info() {
         ];
       }
     }
-    if (isset($entity_info['commerce_product'])) {
-      foreach ($entity_info['commerce_product'] as $bundle => $bundle_info) {
-        $extra['commerce_product'][$bundle]['display'] = [
-          'webshare' => [
-            'label' => t('Webshare'),
-            'description' => t('Webshare buttons'),
-            'weight' => $config->get('weight'),
-          ],
-        ];
-      }
+    return $extra;
+  }
+
+  // The Webshare field, hidden until a site builder places it in a display.
+  foreach (_webshare_field_entity_types() as $entity_type_id) {
+    foreach (array_keys($entity_info[$entity_type_id] ?? []) as $bundle) {
+      $extra[$entity_type_id][$bundle]['display']['webshare'] = [
+        'label' => t('Webshare'),
+        'description' => t('Share buttons for this content'),
+        'weight' => 100,
+        'visible' => FALSE,
+      ];
     }
   }
   return $extra;
+}
+
+/**
+ * The entity types that get the Webshare field.
+ *
+ * @return string[]
+ *   Entity type ids.
+ */
+function _webshare_field_entity_types(): array {
+  $types = \Drupal::config('webshare.settings')->get('entity_types') ?? ['node'];
+  if (\Drupal::moduleHandler()->moduleExists('commerce_product')) {
+    $types[] = 'commerce_product';
+  }
+  return array_values(array_unique(array_filter($types, 'is_string')));
+}
+
+/**
+ * Implements hook_entity_view().
+ *
+ * Renders the Webshare field in the displays that place it. A display needs
+ * the Webshare third-party settings, which Manage display saves, so a field
+ * left in a display by an older release renders nothing new.
+ */
+function webshare_entity_view(array &$build, EntityInterface $entity, EntityViewDisplayInterface $display, $view_mode) {
+  $component = $display->getComponent('webshare');
+  $position = $display->getThirdPartySetting('webshare', 'position');
+  if (!$component || $position === NULL || $entity->isNew() || !$entity->hasLinkTemplate('canonical')) {
+    return;
+  }
+  if (\Drupal::config('webshare.settings')->get('location') == 'content' || !in_array($entity->getEntityTypeId(), _webshare_field_entity_types(), TRUE)) {
+    return;
+  }
+  $service = \Drupal::service('webshare.service');
+  if ($service->isRestricted($view_mode)) {
+    return;
+  }
+  $appearance = (array) $display->getThirdPartySetting('webshare', 'appearance', []);
+  $build['webshare'] = $service->build(
+      $entity->toUrl()->setAbsolute()->toString(),
+      $entity->getEntityTypeId() . $entity->id(),
+      (string) $entity->label(),
+      ['appearance' => $appearance] + (isset($appearance['layout']) ? ['placement' => $appearance['layout']] : []),
+  );
+}
+
+/**
+ * Implements hook_entity_view_alter().
+ *
+ * Core gives extra fields their display weight after hook_entity_view(), so
+ * the top and bottom positions are set here.
+ */
+function webshare_entity_view_alter(array &$build, EntityInterface $entity, EntityViewDisplayInterface $display) {
+  if (!isset($build['webshare']['#theme']) || $build['webshare']['#theme'] !== 'webshare') {
+    return;
+  }
+  $position = $display->getThirdPartySetting('webshare', 'position');
+  if ($position === 'top') {
+    $build['webshare']['#weight'] = -1000;
+  } elseif ($position === 'bottom') {
+    $build['webshare']['#weight'] = 1000;
+  }
+}
+
+/**
+ * Implements hook_form_FORM_ID_alter() for entity_view_display_edit_form.
+ */
+function webshare_form_entity_view_display_edit_form_alter(&$form, FormStateInterface $form_state) {
+  $display = $form_state->getFormObject()->getEntity();
+  if (!isset($form['fields']['webshare']) || \Drupal::config('webshare.settings')->get('location') == 'content') {
+    return;
+  }
+  $site = \Drupal\webshare\WebshareSettings::fromConfig(\Drupal::config('webshare.settings'));
+  $override = (array) $display->getThirdPartySetting('webshare', 'appearance', []);
+  $form['webshare'] = [
+    '#type' => 'details',
+    '#title' => t('Webshare'),
+    '#description' => t('Settings of the Webshare field, when it is in the content region.'),
+    '#tree' => TRUE,
+    '#weight' => 50,
+  ];
+  $form['webshare']['position'] = [
+    '#type' => 'select',
+    '#title' => t('Position'),
+    '#options' => [
+      'weight' => t('Where the field is in the list above'),
+      'top' => t('Above the content'),
+      'bottom' => t('Below the content'),
+    ],
+    '#default_value' => $display->getThirdPartySetting('webshare', 'position') ?? 'weight',
+  ];
+  $form['webshare']['layout'] = [
+    '#type' => 'select',
+    '#title' => t('Layout'),
+    '#options' => [
+      '' => t('Site default'),
+      'inline' => t('Row of buttons'),
+      'list' => t('Plain list'),
+      'button' => t('Share button with a menu'),
+      'floating' => t('Floating bar'),
+      'bottom_bar' => t('Bar at the bottom of the screen'),
+    ],
+    '#default_value' => $override['layout'] ?? '',
+  ];
+  $form['webshare']['appearance'] = (new \Drupal\webshare\AppearanceOverrideForm())->build($site, $override);
+  $form['#entity_builders'][] = 'webshare_entity_view_display_builder';
+}
+
+/**
+ * Entity builder: saves the Webshare field settings in the display.
+ */
+function webshare_entity_view_display_builder($entity_type_id, EntityViewDisplayInterface $display, &$form, FormStateInterface $form_state) {
+  if (!$display->getComponent('webshare')) {
+    $display->unsetThirdPartySetting('webshare', 'position');
+    $display->unsetThirdPartySetting('webshare', 'appearance');
+    return;
+  }
+  $values = (array) $form_state->getValue('webshare');
+  $appearance = (new \Drupal\webshare\AppearanceOverrideForm())->extract((array) ($values['appearance'] ?? []));
+  if (!empty($values['layout'])) {
+    $appearance = ['layout' => $values['layout']] + $appearance;
+  }
+  $display->setThirdPartySetting('webshare', 'position', $values['position'] ?? 'weight');
+  $display->setThirdPartySetting('webshare', 'appearance', $appearance);
 }
 
 /**
