@@ -38,6 +38,7 @@ style: 'webshare'
 include_css: 'include_css'
 include_js: 'include_js'
 alignment: 'left'
+native_share: 1
 content_types:
   article: 'article'
   page: 'page'

@@ -64,7 +64,7 @@ class WebshareService implements WebshareServiceInterface {
   /**
    * {@inheritdoc}
    */
-  public function build($url, $id) {
+  public function build($url, $id, $title = '', array $options = []) {
     global $base_url;
     $config = $this->configFactory->get('webshare.settings');
     $module_path = $this->moduleExtensionList->getPath('webshare');
@@ -72,19 +72,19 @@ class WebshareService implements WebshareServiceInterface {
     $buttons = [];
     $library = [];
 
-    switch ($config->get('alignment')) {
-      case 'left':
-        $build['#attributes']['class'] = [
-          'webshare-left',
-        ];
-          break;
-
-      case 'right':
-        $build['#attributes']['class'] = [
-          'webshare-right',
-        ];
-          break;
-    }
+    // A floating bar sits on the start (left in LTR) or the end (right in LTR)
+    // edge of the viewport. The legacy webshare-left / webshare-right classes
+    // stay for themes that target them.
+    $placement = ($options['placement'] ?? 'floating') === 'inline' ? 'inline' : 'floating';
+    $side = $config->get('alignment') === 'right' ? 'end' : 'start';
+    $build['#attributes']['class'] = [
+      'webshare-block',
+      'webshare--' . $placement,
+      'webshare--' . $side,
+      $side === 'end' ? 'webshare-right' : 'webshare-left',
+      'webshare--' . ($config->get('style') === 'custom' ? 'custom' : 'icons'),
+    ];
+    $build['#attributes']['aria-label'] = $this->t('Share this page');
 
     // Get enabled platforms from database (fallback to config if table doesn't exist)
     $platforms = [];
@@ -131,6 +131,7 @@ class WebshareService implements WebshareServiceInterface {
       $buttons[$key] = [
         '#theme' => 'webshare_' . $key,
         '#url' => $url,
+        '#share_title' => (string) $title,
         '#platform' => $platform,
       ];
 
@@ -150,10 +151,13 @@ class WebshareService implements WebshareServiceInterface {
         $buttons[$key]['#content'] = [
           '#type' => 'html_tag',
           '#tag' => 'img',
+          // The link carries the accessible name; the icon is decorative.
           '#attributes' => [
             'src' => $image_src,
-            'title' => $this->t($platform->title),
-            'alt' => $this->t($platform->title),
+            'alt' => '',
+            'width' => 24,
+            'height' => 24,
+            'loading' => 'lazy',
           ],
         ];
       } elseif ($config->get('style') == 'custom') {
@@ -169,8 +173,18 @@ class WebshareService implements WebshareServiceInterface {
 
     $build['#share_icon'] = [
       'id' => 'webshare-trigger-' . $id,
-      'src' => $base_url . '/' . $module_path . '/img/' . $config->get('share_icon.image'),
-      'alt' => $this->t($config->get('share_icon.alt')),
+      'src' => $base_url . '/' . $module_path . '/img/' . ($config->get('share_icon.image') ?: 'share-icon.svg'),
+      'alt' => $this->t($config->get('share_icon.alt') ?: 'Share icon'),
+    ];
+    $build['#native_share'] = $config->get('native_share') ?? 1;
+    $build['#share_url'] = $url;
+    $build['#share_title'] = (string) $title;
+
+    // The share links depend on the page being viewed and on the settings
+    // and platforms, so never serve one page's links on another page.
+    $build['#cache'] = [
+      'contexts' => ['url.path', 'url.site'],
+      'tags' => $config->getCacheTags(),
     ];
 
     if ($config->get('style') == 'webshare') {
@@ -241,13 +255,24 @@ class WebshareService implements WebshareServiceInterface {
    * Get default URL template for legacy platforms.
    */
   private function getDefaultUrlTemplate($platform_id) {
-    $templates = [
+    return static::defaultUrlTemplates()[$platform_id] ?? '';
+  }
+
+  /**
+   * The share URL templates of the platforms the module ships.
+   *
+   * @return string[]
+   *   URL templates keyed by platform id. [url] and [title] are replaced with
+   *   the URL-encoded page URL and title. An empty template is the copy
+   *   button.
+   */
+  public static function defaultUrlTemplates() {
+    return [
       'facebook_share' => 'https://www.facebook.com/sharer/sharer.php?u=[url]',
       'x' => 'https://twitter.com/intent/tweet?url=[url]&text=[title]',
       'linkedin' => 'https://www.linkedin.com/sharing/share-offsite/?url=[url]',
       'whatsapp' => 'https://api.whatsapp.com/send?text=[title]%20[url]',
       'copy' => '',
     ];
-    return $templates[$platform_id] ?? '';
   }
 }

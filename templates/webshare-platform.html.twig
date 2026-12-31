@@ -3,24 +3,37 @@
  * @file
  * Generic template for social media sharing platforms.
  *
+ * Each button has a text name for screen readers; the icon is decorative.
+ * A platform without a URL template is the copy-link button.
+ *
  * Available variables:
  *  - url: The url of the page to be shared.
+ *  - share_title: The title of the page to be shared.
  *  - content: The button's image or other content to appear on the page.
  *  - platform: Platform object with configuration data.
- *
  */
 #}
-{% set page_title = '' %}
-{% if platform and platform.url_template %}
+{% if platform %}
+  {% set label = platform.title ?: platform.name %}
   {% if platform.url_template is empty %}
-    {# Copy URL functionality #}
-    <a href="#" class="webshare-copy-url" data-url="{{ url }}" data-clipboard="{{ url }}">{{ content }}</a>
+    <button type="button" class="webshare__button webshare-copy-url" data-url="{{ url }}" data-clipboard="{{ url }}" title="{{ label }}">
+      <span class="webshare__icon" aria-hidden="true">{{ content }}</span>
+      <span class="visually-hidden">{{ label }}</span>
+    </button>
   {% else %}
-    {# Standard sharing URL #}
-    {% set sharing_url = platform.url_template|replace({'[url]': url|url_encode, '[title]': page_title|url_encode}) %}
-    <a href="{{ sharing_url }}" target="_blank" rel="noreferrer" title="{{ platform.title }}">{{ content }}</a>
+    {% set sharing_url = platform.url_template|replace({'[url]': url|url_encode, '[title]': share_title|default('')|url_encode}) %}
+    {% if platform.url_template starts with 'mailto:' %}
+      <a href="{{ sharing_url }}" class="webshare__button" title="{{ label }}">
+        <span class="webshare__icon" aria-hidden="true">{{ content }}</span>
+        <span class="visually-hidden">{{ label }}</span>
+      </a>
+    {% else %}
+      <a href="{{ sharing_url }}" class="webshare__button" target="_blank" rel="noopener noreferrer" title="{{ label }}">
+        <span class="webshare__icon" aria-hidden="true">{{ content }}</span>
+        <span class="visually-hidden">{{ label }} {{ '(opens in a new tab)'|t }}</span>
+      </a>
+    {% endif %}
   {% endif %}
 {% else %}
-  {# Fallback for platforms without URL template #}
-  <span>{{ content }}</span>
+  <span class="webshare__icon" aria-hidden="true">{{ content }}</span>
 {% endif %}

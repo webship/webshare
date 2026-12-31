@@ -285,11 +285,18 @@ class WebshareConfigForm extends ConfigFormBase
       '#type' => 'radios',
       '#title' => $this->t('Alignment'),
       '#options' => [
-      'left' => $this->t('Left side'),
-      'right' => $this->t('Right side'),
+      'left' => $this->t('Left side (right side on right-to-left pages)'),
+      'right' => $this->t('Right side (left side on right-to-left pages)'),
       ],
-      '#description' => $this->t('Select which side of the page the buttons will appear on.'),
+      '#description' => $this->t('On wide screens the buttons float on this edge of the window, and the page keeps room for them. On phones and tablets they sit at the bottom of the screen.'),
       '#default_value' => $config->get('alignment'),
+      ];
+
+      $form['general']['native_share'] = [
+      '#type' => 'checkbox',
+      '#title' => $this->t('Show a "Share…" button that opens the device share sheet'),
+      '#description' => $this->t('Shown only in browsers that can share (most phones and tablets).'),
+      '#default_value' => $config->get('native_share') ?? 1,
       ];
 
       return parent::buildForm($form, $form_state);
@@ -341,6 +348,7 @@ class WebshareConfigForm extends ConfigFormBase
       ->set('include_css', $form_values['libraries']['include_css'])
       ->set('include_js', $form_values['libraries']['include_js'])
       ->set('alignment', $form_values['alignment'])
+      ->set('native_share', (int) $form_values['native_share'])
       ->save();
 
       $this->renderCache->deleteAll();

@@ -3,7 +3,11 @@
 namespace Drupal\webshare\Plugin\Block;
 
 use Drupal\Core\Block\BlockBase;
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Entity\EntityInterface;
+use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
+use Drupal\Core\Routing\RouteMatchInterface;
 use Drupal\Core\Url;
 use Drupal\path_alias\AliasManagerInterface;
 use Drupal\webshare\WebshareServiceInterface;
@@ -35,6 +39,13 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
     protected $aliasManager;
 
   /**
+   * The current route match.
+   *
+   * @var \Drupal\Core\Routing\RouteMatchInterface|null
+   */
+    protected $routeMatch;
+
+  /**
    * Constructs an WebshareBlock object.
    *
    * @param array $configuration
@@ -47,12 +58,15 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
    *   The module manager service.
    * @param \Drupal\path_alias\AliasManagerInterface $alias_manager
    *   The path alias manager.
+   * @param \Drupal\Core\Routing\RouteMatchInterface|null $route_match
+   *   (optional) The current route match.
    */
-  public function __construct(array $configuration, $plugin_id, $plugin_definition, WebshareServiceInterface $share_service, AliasManagerInterface $alias_manager)
+  public function __construct(array $configuration, $plugin_id, $plugin_definition, WebshareServiceInterface $share_service, AliasManagerInterface $alias_manager, ?RouteMatchInterface $route_match = null)
   {
       parent::__construct($configuration, $plugin_id, $plugin_definition);
       $this->shareService = $share_service;
       $this->aliasManager = $alias_manager;
+      $this->routeMatch = $route_match;
   }
 
   /**
@@ -65,8 +79,42 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
           $plugin_id,
           $plugin_definition,
           $container->get('webshare.service'),
-          $container->get('path_alias.manager')
+          $container->get('path_alias.manager'),
+          $container->get('current_route_match')
       );
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function defaultConfiguration()
+  {
+      return ['placement' => 'floating'] + parent::defaultConfiguration();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function blockForm($form, FormStateInterface $form_state)
+  {
+      $form['placement'] = [
+          '#type' => 'radios',
+          '#title' => $this->t('Placement'),
+          '#options' => [
+              'floating' => $this->t('Floating: on the edge of the window on wide screens, at the bottom of the screen on phones'),
+              'inline' => $this->t('Inline: a row of buttons where the block is placed'),
+          ],
+          '#default_value' => $this->configuration['placement'] ?? 'floating',
+      ];
+      return $form;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function blockSubmit($form, FormStateInterface $form_state)
+  {
+      $this->configuration['placement'] = $form_state->getValue('placement');
   }
 
   /**
@@ -77,6 +125,36 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
       $url = Url::fromRoute('<current>');
       $id = str_replace('/', '', $this->aliasManager->getPathByAlias($url->toString()));
 
-      return $this->shareService->build($url->setAbsolute()->toString(), $id);
+      return $this->shareService->build($url->setAbsolute()->toString(), $id, $this->getShareTitle(), [
+          'placement' => $this->configuration['placement'] ?? 'floating',
+      ]);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheContexts()
+  {
+      // The share links point at the page being viewed.
+      return Cache::mergeContexts(parent::getCacheContexts(), ['url.path', 'url.site']);
+  }
+
+  /**
+   * The title of the entity on the current page, if there is one.
+   *
+   * @return string
+   *   The title, or an empty string.
+   */
+  protected function getShareTitle()
+  {
+    if (!$this->routeMatch) {
+        return '';
+    }
+    foreach ($this->routeMatch->getParameters() as $parameter) {
+      if ($parameter instanceof EntityInterface) {
+          return (string) $parameter->label();
+      }
+    }
+      return '';
   }
 }

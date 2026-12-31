@@ -26,6 +26,8 @@ webshare.settings:
       type: string
     alignment:
       type: string
+    native_share:
+      type: integer
     per_entity:
       type: integer
     content_types:
@@ -79,3 +81,11 @@ webshare.image_button:
       type: string
     weight:
       type: integer
+
+block.settings.webshare_block:
+  type: block_settings
+  label: 'Webshare block'
+  mapping:
+    placement:
+      type: string
+      label: 'Placement'

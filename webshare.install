@@ -6,6 +6,7 @@
  */
 
 use Drupal\Core\Database\Database;
+use Drupal\webshare\WebshareService;
 
 /**
  * Implements hook_schema().
@@ -109,31 +110,21 @@ function webshare_install()
 /**
  * Helper function to migrate default platforms to database.
  */
-function _webshare_migrate_default_platforms()
-{
-    $config = \Drupal::config('webshare.settings');
-    $buttons = $config->get('buttons');
-
+function _webshare_migrate_default_platforms() {
+  $buttons = \Drupal::config('webshare.settings')->get('buttons');
   if (empty($buttons)) {
-      return;
+    return;
   }
 
-    $database = Database::getConnection();
-    $default_templates = [
-    'facebook_share' => 'https://www.facebook.com/sharer/sharer.php?u=[url]',
-    'x' => 'https://twitter.com/intent/tweet?url=[url]&text=[title]',
-    'linkedin' => 'https://www.linkedin.com/sharing/share-offsite/?url=[url]',
-    'whatsapp' => 'https://api.whatsapp.com/send?text=[title]%20[url]',
-    'copy' => '',
-    ];
-
-    foreach ($buttons as $platform_id => $button) {
-      if ($platform_id === 'facebook_like') {
-          continue;
-      }
-
-        $database->insert('webshare_platforms')
-        ->fields([
+  $database = Database::getConnection();
+  $default_templates = WebshareService::defaultUrlTemplates();
+  $now = \Drupal::time()->getRequestTime();
+  foreach ($buttons as $platform_id => $button) {
+    if ($platform_id === 'facebook_like') {
+      continue;
+    }
+    $database->insert('webshare_platforms')
+      ->fields([
         'platform_id' => $platform_id,
         'name' => $button['name'],
         'title' => $button['title'] ?? $button['name'],
@@ -142,11 +133,11 @@ function _webshare_migrate_default_platforms()
         'weight' => $button['weight'] ?? 0,
         'url_template' => $default_templates[$platform_id] ?? '',
         'is_custom' => 0,
-        'created' => \Drupal::time()->getRequestTime(),
-        'updated' => \Drupal::time()->getRequestTime(),
-        ])
-        ->execute();
-    }
+        'created' => $now,
+        'updated' => $now,
+      ])
+      ->execute();
+  }
 }
 
 /**

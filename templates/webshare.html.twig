@@ -4,32 +4,38 @@
  * Default theme implementation for Webshare module.
  *
  * Available variables:
- *  - attributes: Remaining HTML attributes for the element, including:
- *    - class: HTML classes that can be used to style contextually through CSS.
+ *  - attributes: HTML attributes for the wrapper, including the classes
+ *    webshare-block, webshare--floating and webshare--start or webshare--end.
  *  - title: The title of the module.
  *  - share_icon: Universal share icon.
  *    - id: Unique id.
- *    - class: Additional classes.
  *    - src: Path to the share icon.
  *    - alt: Alt text of the image.
  *  - webshare_links_id: Unique id.
  *  - buttons: The social buttons to be rendered.
- *
+ *  - native_share: Whether to offer the device share sheet (Web Share API).
+ *    The button stays hidden in browsers without navigator.share.
+ *  - share_url: The URL being shared.
+ *  - share_title: The title of the page being shared.
  */
 #}
-<div class="webshare-block {{ attributes.class }}" {{ attributes }}>
+{% set heading_id = webshare_links_id ~ '-title' %}
+<nav{{ attributes.setAttribute('data-webshare-url', share_url).setAttribute('data-webshare-title', share_title) }}>
   {% if title %}
-    <h3 class="block-title">{{ title }}</h3>
+    <h2 id="{{ heading_id }}" class="webshare__title block-title">{{ title }}</h2>
   {% endif %}
-  <div class="block-content">
-    <div class="webshare-container">
-      <div class="webshare-links-container">
-        <ul id="{{ webshare_links_id }}" class="webshare-links {{ is_active }}">
-          {% for key, button in buttons %}
-            <li class="webshare-link {{ key }}"> {{ button }} </li>
-          {% endfor %}
-        </ul>
-      </div>
-    </div>
-  </div>
-</div>
+  <ul id="{{ webshare_links_id }}" class="webshare__list webshare-links {{ is_active }}">
+    {% if native_share and share_icon %}
+      <li class="webshare__item webshare-link webshare-native" hidden>
+        <button type="button" class="webshare__button webshare__native">
+          <img src="{{ share_icon.src }}" alt="" width="24" height="24">
+          <span class="visually-hidden">{{ 'Share…'|t }}</span>
+        </button>
+      </li>
+    {% endif %}
+    {% for key, button in buttons %}
+      <li class="webshare__item webshare-link {{ key|clean_class }}">{{ button }}</li>
+    {% endfor %}
+  </ul>
+  <span class="visually-hidden" role="status" aria-live="polite" data-webshare-status></span>
+</nav>

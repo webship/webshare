@@ -15,11 +15,19 @@ interface WebshareServiceInterface
    *   Node url.
    * @param string $id
    *   Node entity type plus node id.
+   * @param string $title
+   *   (optional) The title of the shared page, for the platforms that take
+   *   one.
+   * @param array $options
+   *   (optional) Display options:
+   *   - placement: 'floating' (default), a bar on the edge of the window on
+   *     wide screens and at the bottom of the screen on phones; or 'inline',
+   *     a row of buttons where the element is placed.
    *
    * @return array
    *   Renderable build array.
    */
-  public function build($url, $id);
+  public function build($url, $id, $title = '', array $options = []);
 
   /**
    * Determines if module is restricted to show or not on certain pages.

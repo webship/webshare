@@ -8,6 +8,7 @@
 use Drupal\Core\Entity\Display\EntityViewDisplayInterface;
 use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Form\FormStateInterface;
+use Drupal\webshare\WebshareService;
 
 /**
  * Implements hook_theme().
@@ -15,6 +16,7 @@ use Drupal\Core\Form\FormStateInterface;
 function webshare_theme($existing, $type, $theme, $path) {
   $template_vars = [
     'url' => NULL,
+    'share_title' => '',
     'content' => NULL,
     'platform' => NULL,
   ];
@@ -30,6 +32,9 @@ function webshare_theme($existing, $type, $theme, $path) {
         'webshare_links_id' => NULL,
         'is_active' => NULL,
         'buttons' => NULL,
+        'native_share' => NULL,
+        'share_url' => NULL,
+        'share_title' => '',
       ],
       'template' => 'webshare',
     ],
@@ -57,7 +62,7 @@ function webshare_theme($existing, $type, $theme, $path) {
   }
 
   // Add fallback theme hooks for any missing platforms
-  $fallback_platforms = ['facebook_share', 'x', 'linkedin', 'whatsapp', 'copy'];
+  $fallback_platforms = array_keys(WebshareService::defaultUrlTemplates());
   foreach ($fallback_platforms as $platform_id) {
     if (!isset($variables['webshare_' . $platform_id])) {
       $variables['webshare_' . $platform_id] = [
@@ -129,7 +134,7 @@ function webshare_node_view(array &$build, EntityInterface $node, EntityViewDisp
       if (isset($enabled_types[$node->bundle()]) && $enabled_types[$node->bundle()] === $node->bundle() && $display->getComponent('webshare')) {
         if (isset($enabled_view_modes[$view_mode]) && $enabled_view_modes[$view_mode]) {
           if (!$per_entity || in_array($node->id(), $enabled_nodes)) {
-            $build['webshare'] = $share_service->build($url, $id);
+            $build['webshare'] = $share_service->build($url, $id, $node->label());
           }
         }
       }
@@ -139,7 +144,7 @@ function webshare_node_view(array &$build, EntityInterface $node, EntityViewDisp
       if (isset($enabled_types[$node->bundle()]) && $enabled_types[$node->bundle()] === $node->bundle() && $display->getComponent('links')) {
         if (isset($enabled_view_modes[$view_mode]) && $enabled_view_modes[$view_mode]) {
           if (!$per_entity || in_array($node->id(), $enabled_nodes)) {
-            $content = $share_service->build($url, $id);
+            $content = $share_service->build($url, $id, $node->label(), ['placement' => 'inline']);
             $links['webshare'] = [
               'title' => $content,
             ];

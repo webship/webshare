@@ -73,6 +73,6 @@ class WebshareField extends FieldPluginBase
       $url = $node->toUrl()->setAbsolute()->toString();
       $id = $node->getEntityTypeId() . $node->id();
 
-      return $this->shareService->build($url, $id);
+      return $this->shareService->build($url, $id, $node->label(), ['placement' => 'inline']);
   }
 }

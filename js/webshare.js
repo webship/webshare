@@ -1,143 +1,105 @@
-(function ($, Drupal, once) {
-  Drupal.behaviors.WebShare = {
-    attach(context, settings) {
-      $(once('webshare-activate', context)).click(function (e) {
-        const links = $(this).parent().parent().find('.webshare-links');
-        $(links).toggleClass('webshare-active');
-        $(links).toggleClass('webshare-inactive');
-        e.stopPropagation();
-      });
-      $(once('webshare-deactivate', context)).click(function () {
-        $('.webshare-links.webshare-active').addClass('webshare-inactive');
-        $('.webshare-links.webshare-active').removeClass('webshare-active');
-      });
-      // Handle copy-to-clipboard for any platform with copy functionality
-      $(once('webshare-copy-url', '.webshare-copy-url', context)).click(
-        function (e) {
-          e.preventDefault();
-          const url = $(this).data('clipboard') || window.location.href;
+/**
+ * @file
+ * Webshare: copy-link button and the native "Share…" button.
+ */
+((Drupal, once) => {
+  /**
+   * Copies text to the clipboard.
+   *
+   * @param {string} text
+   *   The text to copy.
+   *
+   * @return {Promise<boolean>}
+   *   Whether the text was copied.
+   */
+  async function copyText(text) {
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch (e) {
+        // Fall through to the legacy way.
+      }
+    }
+    const textarea = document.createElement('textarea');
+    textarea.value = text;
+    textarea.setAttribute('readonly', '');
+    textarea.style.position = 'fixed';
+    textarea.style.opacity = '0';
+    document.body.appendChild(textarea);
+    textarea.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch (e) {
+      copied = false;
+    }
+    document.body.removeChild(textarea);
+    return copied;
+  }
 
-          // Modern browsers
-          if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard
-              .writeText(url)
-              .then(function () {
-                // Success feedback could be added here
-                console.log('URL copied to clipboard');
-              })
-              .catch(function (err) {
-                console.error('Failed to copy: ', err);
-              });
-          }
-          // Fallback for older browsers
-          else if (
-            document.queryCommandSupported &&
-            document.queryCommandSupported('copy')
-          ) {
-            const textarea = document.createElement('textarea');
-            textarea.textContent = url;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
+  /**
+   * Tells sighted and screen reader users the link was copied.
+   *
+   * @param {HTMLElement} button
+   *   The copy button.
+   */
+  function announceCopied(button) {
+    const bar = button.closest('.webshare-block');
+    const status = bar ? bar.querySelector('[data-webshare-status]') : null;
+    if (status) {
+      status.textContent = Drupal.t('Link copied');
+    }
+    button.classList.add('webshare--copied');
+    button.addEventListener(
+      'blur',
+      () => {
+        button.classList.remove('webshare--copied');
+        if (status) {
+          status.textContent = '';
+        }
+      },
+      { once: true },
+    );
+  }
 
-            document.body.appendChild(textarea);
-            textarea.focus();
-            textarea.select();
-
-            try {
-              document.execCommand('copy');
-              console.log('URL copied to clipboard (fallback)');
-            } catch (ex) {
-              console.error('Copy failed: ', ex);
-            } finally {
-              document.body.removeChild(textarea);
+  Drupal.behaviors.webshare = {
+    attach(context) {
+      once('webshare-copy-url', '.webshare-copy-url', context).forEach(
+        (button) => {
+          button.addEventListener('click', async (event) => {
+            event.preventDefault();
+            const url = button.dataset.clipboard || window.location.href;
+            if (await copyText(url)) {
+              announceCopied(button);
             }
-          }
-          // IE fallback
-          else if (window.clipboardData && window.clipboardData.setData) {
-            window.clipboardData.setData('Text', url);
-            console.log('URL copied to clipboard (IE)');
-          }
+          });
         },
       );
 
-      // Legacy copy functionality for backward compatibility
-      $(once('webshare-link-copy', '.webshare-link.copy', context)).click(
-        function () {
-          const url = window.location.href;
-
-          if (window.clipboardData && window.clipboardData.setData) {
-            // IE specific to prevent textarea being shown while dialog is visible.
-            return window.clipboardData.setData('Text', url);
+      // The native share button shows only where the browser can share.
+      if (typeof navigator.share !== 'function') {
+        return;
+      }
+      once('webshare-native', '.webshare-native', context).forEach((item) => {
+        const bar = item.closest('.webshare-block');
+        const button = item.querySelector('button');
+        item.hidden = false;
+        button.addEventListener('click', async () => {
+          const data = {
+            url: (bar && bar.dataset.webshareUrl) || window.location.href,
+          };
+          const title = (bar && bar.dataset.webshareTitle) || document.title;
+          if (title) {
+            data.title = title;
           }
-          if (
-            document.queryCommandSupported &&
-            document.queryCommandSupported('copy')
-          ) {
-            const textarea = document.createElement('textarea');
-            textarea.textContent = url;
-            textarea.style.position = 'fixed';
-
-            document.body.appendChild(textarea);
-
-            textarea.focus();
-            textarea.select();
-            try {
-              return document.execCommand('copy');
-            } catch (ex) {
-              return false;
-            } finally {
-              document.body.removeChild(textarea);
-            }
-          }
-        },
-      );
-    },
-  };
-
-  Drupal.behaviors.WebShareScroll = {
-    attach(context, settings) {
-      // Ensure the scroll listener is added only once
-      $(once('webshare-scroll', 'body', context)).each(function () {
-        window.addEventListener('scroll', function () {
-          // Select both left and right menus
-          const menus = document.querySelectorAll(
-            '.webshare-left, .webshare-right',
-          );
-          const main = document.querySelector('main'); // Main content area
-          const footer = document.querySelector('footer'); // Footer element
-
-          if (menus.length > 0 && main && footer) {
-            const scrollPosition = window.scrollY;
-            const mainTop = main.getBoundingClientRect().top + window.scrollY;
-            const mainBottom =
-              main.getBoundingClientRect().bottom + window.scrollY;
-            const footerTop =
-              footer.getBoundingClientRect().top + window.scrollY;
-
-            menus.forEach((menu) => {
-              const menuHeight = menu.offsetHeight;
-              const menuTop = scrollPosition;
-              const menuBottom = menuTop + menuHeight;
-
-              // Determine the specific class to add based on the menu type
-              const showClass = menu.classList.contains('webshare-left')
-                ? 'show-menu-left'
-                : 'show-menu-right';
-
-              // Add or remove the appropriate class based on scroll position
-              if (
-                menuTop >= mainTop &&
-                menuBottom <= mainBottom &&
-                menuBottom < footerTop
-              ) {
-                menu.classList.add(showClass);
-              } else {
-                menu.classList.remove(showClass);
-              }
-            });
+          try {
+            await navigator.share(data);
+          } catch (e) {
+            // Closing the share sheet is not an error.
           }
         });
       });
     },
   };
-})(jQuery, Drupal, once);
+})(Drupal, once);
