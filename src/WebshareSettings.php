@@ -33,7 +33,7 @@ final class WebshareSettings {
       'hide_on_scroll_down' => FALSE,
     ],
     'inline' => ['align' => 'start', 'wrap' => TRUE],
-    'button' => ['label' => 'Share', 'icon' => TRUE, 'native_first' => TRUE],
+    'button' => ['label' => 'Share', 'icon' => TRUE, 'native_first' => TRUE, 'no_js' => 'hide'],
     'list' => ['direction' => 'row'],
     'more' => [
       'platforms' => ['facebook_share', 'whatsapp', 'telegram', 'threads'],

@@ -291,6 +291,13 @@ class WebshareService implements WebshareServiceInterface {
         ],
         'webshare_noscript',
       ];
+      // In a header the full list would spill over the menu: without
+      // JavaScript the Share button display hides itself, or shows one Share
+      // link to the share page.
+      if ($placement === 'button') {
+        $build['#no_js'] = $settings->get('button.no_js') === 'link' ? 'link' : 'hide';
+        $build['#attributes']['class'][] = 'webshare--no-js-' . $build['#no_js'];
+      }
     }
 
     return $build;
@@ -413,7 +420,9 @@ class WebshareService implements WebshareServiceInterface {
   public const NOSCRIPT_CSS = '.webshare-block .webshare__panel[hidden]{display:block!important}'
     . '.webshare-block .webshare__list--more[hidden]{display:flex!important}'
     . '.webshare-block .webshare__toggle,.webshare-block .webshare__item--toggle,.webshare-block .webshare__fab{display:none!important}'
-    . '.webshare-block.webshare--mobile-button .webshare__panel{display:block!important}';
+    . '.webshare-block.webshare--mobile-button .webshare__panel{display:block!important}'
+    . '.webshare-block.webshare--no-js-hide{display:none!important}'
+    . '.webshare-block.webshare--no-js-link .webshare__panel[hidden]{display:none!important}';
 
   /**
    * {@inheritdoc}

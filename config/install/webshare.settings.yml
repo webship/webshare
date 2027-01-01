@@ -22,6 +22,7 @@ appearance:
     label: Share
     icon: true
     native_first: true
+    no_js: hide
   list:
     direction: row
   more:

@@ -363,6 +363,16 @@ class WebshareConfigForm extends ConfigFormBase
       ],
       '#default_value' => $settings->get('layout'),
       ];
+      $form['layout']['layout_button_no_js'] = [
+      '#type' => 'radios',
+      '#title' => $this->t('Share button without JavaScript'),
+      '#description' => $this->t('In a header the full list would not fit, so the Share button shows no list without JavaScript.'),
+      '#options' => [
+        'hide' => $this->t('Hide the Share button (share links elsewhere on the page still work)'),
+        'link' => $this->t('Show one Share link to a page with the share links'),
+      ],
+      '#default_value' => $settings->get('button.no_js'),
+      ];
       $form['layout']['layout_offset'] = [
       '#type' => 'number',
       '#title' => $this->t('Floating bar: position from the top, in percent of the window'),
@@ -556,6 +566,7 @@ class WebshareConfigForm extends ConfigFormBase
     $layout = [
       'layout_layout' => 'layout',
       'layout_list_direction' => 'list.direction',
+      'layout_button_no_js' => 'button.no_js',
       'mobile_breakpoint' => 'mobile.breakpoint',
       'mobile_mode' => 'mobile.mode',
     ];

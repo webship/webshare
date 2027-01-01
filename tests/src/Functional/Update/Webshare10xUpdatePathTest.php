@@ -42,7 +42,7 @@ class Webshare10xUpdatePathTest extends WebshareUpdatePathTestBase {
     $this->drupalGet($node->toUrl());
     $this->assertSession()->statusCodeEquals(200);
     $this->assertSession()->elementsCount('css', 'nav.webshare-block', 1);
-    $this->assertBarWithClasses('webshare-block webshare--button webshare--end webshare-right webshare--icons');
+    $this->assertBarWithClasses('webshare-block webshare--button webshare--end webshare-right webshare--icons webshare--no-js-hide');
     $this->assertSession()->elementNotExists('css', 'nav.webshare-block h2.webshare__title');
     $this->assertSession()->elementExists('css', 'nav.webshare-block button.webshare__toggle');
     $this->assertSession()->elementExists('css', 'nav.webshare-block .webshare__list--more a[href^="https://wa.me/"]');

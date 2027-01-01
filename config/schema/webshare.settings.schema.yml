@@ -278,6 +278,12 @@ webshare.appearance:
           type: boolean
           label: 'Open the device share sheet first'
           nullable: true
+        no_js:
+          type: string
+          label: 'Without JavaScript'
+          nullable: true
+          constraints:
+            Choice: [hide, link]
     list:
       type: mapping
       label: 'List'

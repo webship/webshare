@@ -146,6 +146,11 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
    */
   public function build()
   {
+      // The share page has its own links; a block there would share the
+      // share page itself.
+    if ($this->routeMatch && $this->routeMatch->getRouteName() === 'webshare.share') {
+        return [];
+    }
       $entity = $this->getContextEntity();
     if ($entity) {
         return $this->shareService->build($entity->toUrl()->setAbsolute()->toString(), $entity->getEntityTypeId() . $entity->id(), (string) $entity->label(), [

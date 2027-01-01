@@ -23,6 +23,8 @@
  *  - share_url: The URL being shared.
  *  - share_title: The title of the page being shared.
  *  - scripted: Whether the module JavaScript is attached.
+ *  - no_js: What the Share button display shows without JavaScript: hide
+ *    (nothing) or link (one Share link to the share page).
  *  - share_glyph: The single-colour share icon, when the glyph icons are on.
  *  - fab: Whether to add the round Share button that the floating bar shows
  *    below the breakpoint in the Share button mobile mode.
@@ -30,7 +32,9 @@
  * With the module JavaScript (scripted), the Share button menu and the More
  * list are closed in the markup and the script only opens them, so nothing
  * flashes open while the page loads. Without JavaScript a <noscript> style
- * shows every link as a plain list and hides the buttons that need a script.
+ * shows every link as a plain list and hides the buttons that need a script;
+ * the Share button display instead hides itself or shows one Share link, so
+ * it stays small in a header.
  * Without the module JavaScript at all (the 1.0 Custom style), every link
  * shows as before.
  */
@@ -47,6 +51,9 @@
       {% if share_glyph %}<span class="webshare__icon" aria-hidden="true">{{ share_glyph }}</span>{% else %}<img src="{{ share_icon.src }}" alt="" width="20" height="20">{% endif %}
       <span class="webshare__toggle-label">{{ 'Share'|t }}</span>
     </button>
+    {% if no_js == 'link' %}
+      <noscript><a class="webshare__no-js-link" href="{{ path('webshare.share', {}, {query: {url: share_url}}) }}">{% if share_glyph %}<span class="webshare__icon" aria-hidden="true">{{ share_glyph }}</span>{% else %}<img src="{{ share_icon.src }}" alt="" width="20" height="20">{% endif %}<span class="webshare__toggle-label">{{ 'Share'|t }}</span></a></noscript>
+    {% endif %}
   {% endif %}
   {% if fab %}
     <button type="button" class="webshare__fab" aria-expanded="false" aria-controls="{{ panel_id }}">

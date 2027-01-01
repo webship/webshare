@@ -73,6 +73,10 @@ class AppearanceOverrideForm {
         'same' => $this->t('The same bar on the edge'),
         'hidden' => $this->t('Hidden'),
       ]],
+      'button.no_js' => [$this->t('Share button without JavaScript'), [
+        'hide' => $this->t('Hidden (share links elsewhere on the page still work)'),
+        'link' => $this->t('One Share link to a page with the share links'),
+      ]],
       'behaviour.open' => [$this->t('Share links open'), [
         'new_tab' => $this->t('In a new tab'),
         'popup' => $this->t('In a small window'),
