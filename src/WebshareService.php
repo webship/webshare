@@ -224,8 +224,31 @@ class WebshareService implements WebshareServiceInterface {
       ];
     }
 
+    // With the script, the menu and the More list are closed in the markup and
+    // the script opens them. Without JavaScript this style shows every link.
+    $build['#scripted'] = in_array('webshare/webshare-script', $library, TRUE);
+    if ($build['#scripted']) {
+      $build['#attached']['html_head'][] = [
+        [
+          '#type' => 'html_tag',
+          '#tag' => 'style',
+          '#noscript' => TRUE,
+          '#value' => static::NOSCRIPT_CSS,
+        ],
+        'webshare_noscript',
+      ];
+    }
+
     return $build;
   }
+
+  /**
+   * The style that shows every link when JavaScript is off.
+   */
+  public const NOSCRIPT_CSS = '.webshare-block .webshare__panel[hidden]{display:block!important}'
+    . '.webshare-block .webshare__list--more[hidden]{display:flex!important}'
+    . '.webshare-block .webshare__toggle,.webshare-block .webshare__item--toggle,.webshare-block .webshare__fab{display:none!important}'
+    . '.webshare-block.webshare--mobile-button .webshare__panel{display:block!important}';
 
   /**
    * {@inheritdoc}

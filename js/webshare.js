@@ -183,6 +183,7 @@
         const more = bar.querySelector('.webshare__more');
         const moreList = bar.querySelector('.webshare__list--more');
         if (more && moreList) {
+          // Closed in the markup already; these keep older markup working.
           more.closest('.webshare__item').hidden = false;
           moreList.hidden = true;
           more.addEventListener('click', () => {

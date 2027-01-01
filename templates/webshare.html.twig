@@ -22,9 +22,14 @@
  *    The Share button stays hidden in browsers that cannot share the URL.
  *  - share_url: The URL being shared.
  *  - share_title: The title of the page being shared.
+ *  - scripted: Whether the module JavaScript is attached.
  *
- * The More button and the menu need the module JavaScript; without it every
- * link shows.
+ * With the module JavaScript (scripted), the Share button menu and the More
+ * list are closed in the markup and the script only opens them, so nothing
+ * flashes open while the page loads. Without JavaScript a <noscript> style
+ * shows every link as a plain list and hides the buttons that need a script.
+ * Without the module JavaScript at all (the 1.0 Custom style), every link
+ * shows as before.
  */
 #}
 {% set heading_id = webshare_links_id ~ '-title' %}
@@ -40,7 +45,7 @@
       <span class="webshare__toggle-label">{{ 'Share'|t }}</span>
     </button>
   {% endif %}
-  <div id="{{ panel_id }}" class="webshare__panel">
+  <div id="{{ panel_id }}" class="webshare__panel"{{ scripted and placement == 'button' ? ' hidden' }}>
     <ul id="{{ webshare_links_id }}" class="webshare__list webshare-links {{ is_active }}">
       {% if native_share and share_icon %}
         <li class="webshare__item webshare-link webshare-native webshare__item--mobile" hidden>
@@ -54,7 +59,7 @@
         <li class="webshare__item webshare-link {{ key|clean_class }}{{ key in mobile_keys ? ' webshare__item--mobile' }}">{{ button }}</li>
       {% endfor %}
       {% if more_buttons %}
-        <li class="webshare__item webshare__item--toggle" hidden>
+        <li class="webshare__item webshare__item--toggle"{{ scripted ? '' : ' hidden' }}>
           <button type="button" class="webshare__button webshare__more" aria-expanded="false" aria-controls="{{ more_id }}">
             <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="2" fill="currentColor"/><circle cx="12" cy="12" r="2" fill="currentColor"/><circle cx="19" cy="12" r="2" fill="currentColor"/></svg>
             <span class="webshare__label">{{ 'More'|t }}</span>
@@ -63,7 +68,7 @@
       {% endif %}
     </ul>
     {% if more_buttons %}
-      <ul id="{{ more_id }}" class="webshare__list webshare__list--more">
+      <ul id="{{ more_id }}" class="webshare__list webshare__list--more"{{ scripted ? ' hidden' }}>
         {% for key, button in more_buttons %}
           <li class="webshare__item webshare-link webshare__item--more {{ key|clean_class }}{{ key in mobile_keys ? ' webshare__item--mobile' }}">{{ button }}</li>
         {% endfor %}
