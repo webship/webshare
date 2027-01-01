@@ -35,3 +35,11 @@ webshare.platform_delete:
     _permission: 'administer webshare'
   options:
     _admin_route: TRUE
+
+webshare.share:
+  path: '/webshare/share'
+  defaults:
+    _controller: '\Drupal\webshare\Controller\SharePageController::page'
+    _title: 'Share'
+  requirements:
+    _permission: 'access content'

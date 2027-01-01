@@ -89,7 +89,7 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
    */
   public function defaultConfiguration()
   {
-      return ['placement' => 'floating'] + parent::defaultConfiguration();
+      return ['placement' => 'floating', 'no_js' => 'hide'] + parent::defaultConfiguration();
   }
 
   /**
@@ -107,6 +107,18 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
           ],
           '#default_value' => $this->configuration['placement'] ?? 'floating',
       ];
+      $form['no_js'] = [
+          '#type' => 'radios',
+          '#title' => $this->t('Share button without JavaScript'),
+          '#options' => [
+            'hide' => $this->t('Hide the Share button (share links elsewhere on the page still work)'),
+            'link' => $this->t('Show one Share link to a page with the share links'),
+          ],
+          '#default_value' => $this->configuration['no_js'] ?? 'hide',
+          '#states' => [
+              'visible' => [':input[name="settings[placement]"]' => ['value' => 'button']],
+          ],
+      ];
       return $form;
   }
 
@@ -116,6 +128,7 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
   public function blockSubmit($form, FormStateInterface $form_state)
   {
       $this->configuration['placement'] = $form_state->getValue('placement');
+      $this->configuration['no_js'] = $form_state->getValue('no_js') === 'link' ? 'link' : 'hide';
   }
 
   /**
@@ -123,11 +136,17 @@ class WebshareBlock extends BlockBase implements ContainerFactoryPluginInterface
    */
   public function build()
   {
+      // The share page has its own links; a block there would share the
+      // share page itself.
+    if ($this->routeMatch && $this->routeMatch->getRouteName() === 'webshare.share') {
+        return [];
+    }
       $url = Url::fromRoute('<current>');
       $id = str_replace('/', '', $this->aliasManager->getPathByAlias($url->toString()));
 
       return $this->shareService->build($url->setAbsolute()->toString(), $id, $this->getShareTitle(), [
           'placement' => $this->configuration['placement'] ?? 'floating',
+          'no_js' => $this->configuration['no_js'] ?? 'hide',
       ]);
   }
 

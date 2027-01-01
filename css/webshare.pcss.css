@@ -221,7 +221,8 @@
   display: inline-block;
 }
 
-.webshare--button .webshare__toggle {
+.webshare--button .webshare__toggle,
+.webshare--button .webshare__no-js-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -238,12 +239,18 @@
   line-height: 1.2;
 }
 
+.webshare--button .webshare__no-js-link {
+  text-decoration: none;
+}
+
 .webshare--button .webshare__toggle:hover,
+.webshare--button .webshare__no-js-link:hover,
 .webshare--button .webshare__toggle[aria-expanded="true"] {
   background: var(--webshare-hover-bg);
 }
 
-.webshare--button .webshare__toggle img {
+.webshare--button .webshare__toggle img,
+.webshare--button .webshare__no-js-link img {
   display: block;
   width: 18px;
   height: 18px;

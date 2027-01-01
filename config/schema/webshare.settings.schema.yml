@@ -108,3 +108,6 @@ block.settings.webshare_block:
     placement:
       type: string
       label: 'Placement'
+    no_js:
+      type: string
+      label: 'Share button without JavaScript'
