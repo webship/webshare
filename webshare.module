@@ -37,6 +37,7 @@ function webshare_theme($existing, $type, $theme, $path) {
         'native_share' => NULL,
         'share_url' => NULL,
         'share_title' => '',
+        'scripted' => FALSE,
         'more_buttons' => [],
         'mobile_keys' => [],
         'placement' => 'floating',
